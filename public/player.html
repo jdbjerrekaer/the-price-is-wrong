@@ -25,6 +25,9 @@
   html, body { height: 100%; overscroll-behavior: none; }
   body { overflow: hidden; }
   main { height: 100dvh; display: grid; }
+  /* With the keyboard up only the button moves: it slides up to sit on the keys (iOS drawer curve), the screen stays still. */
+  .pick .go, .join .cta { translate: 0 0; transition: translate 300ms cubic-bezier(.32, .72, 0, 1), transform 150ms var(--ease), background-color 150ms var(--ease); }
+  html.kb .pick .go, html.kb .join .cta { translate: 0 calc(env(safe-area-inset-bottom) + 8px - var(--kb)); } /* lands 12px above the keys: the keyboard covers the home-bar gap */
   .pad { padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px); }
   .screen { min-height: 0; display: flex; flex-direction: column; }
   .screen.pad { overflow-y: auto; overscroll-behavior: contain; } /* body is overflow:hidden, so short phones (Android) need the screen itself to scroll */
@@ -45,8 +48,13 @@
   .field input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
   .field .count { position: absolute; right: 16px; top: 50%; translate: 0 -50%; color: var(--text-3); font-size: 13px; pointer-events: none; }
   .err { min-height: 22px; margin-top: 8px; color: var(--danger); font-size: 14px; }
-  .join .btn { width: 100%; margin-top: auto; }
+  .join .cta { margin-top: auto; border-radius: 999px; }
+  .join .btn { width: 100%; }
   .join .btn .ic { width: 20px; height: 20px; }
+  /* Disabled, the button lets taps through to its plain wrapper: iOS keeps the keyboard up for a tap on a non-focusable element. */
+  .join .btn:disabled { color: var(--text-2); pointer-events: none; }
+  .join .btn:disabled .ic { display: none; }
+  .field.shake { animation: shake 320ms var(--ease); }
 
   /* Pick a picture: a big preview of the choice, the drawn set, and a photo option. */
   .pick { align-items: center; text-align: center; gap: 22px; }
@@ -65,7 +73,7 @@
   .pick .photo-btn { width: 100%; max-width: 340px; }
   .pick .note { font-size: 13px; color: var(--text-3); max-width: 300px; }
   /* When the screen is taller than the phone (Safari's bottom bar takes room), the button stays whole at the bottom and the avatars scroll under it. */
-  .pick .go, .join .btn { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 20px); flex: none; box-shadow: 0 0 0 20px var(--canvas), 0 44px 0 20px var(--canvas), 0 -36px 24px var(--canvas); } /* the second shadow covers the gap down to the screen edge, home bar included */
+  .pick .go, .join .cta { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 20px); flex: none; box-shadow: 0 0 0 20px var(--canvas), 0 44px 0 20px var(--canvas), 0 -36px 24px var(--canvas); } /* the second shadow covers the gap down to the screen edge, home bar included */
   .pick .go { width: 100%; margin-top: auto; }
   /* Waiting: "Stop prisen" mini game. A price runs up; stop it on the target. */
   .wait { align-items: center; text-align: center; }
@@ -306,6 +314,17 @@
   <div class="body" id="dbody"></div>
 </aside>
 <script>
+// iOS Safari lays the keyboard over the page instead of shrinking it. --kb is how much of the screen the keys cover,
+// so the sticky Deltag button can lift onto the keyboard without the rest of the screen moving.
+if (window.visualViewport) {
+  const vv = visualViewport, root = document.documentElement;
+  const fit = () => {
+    const kb = innerHeight - vv.height > 120; // shortcut: treats any big visual-viewport shrink as the keyboard (pinch zoom too)
+    root.classList.toggle('kb', kb);
+    if (kb) root.style.setProperty('--kb', Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px'); else root.style.removeProperty('--kb');
+  };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+}
 let S = null, me = JSON.parse(localStorage.getItem('quizMe') || 'null'), shownKey = '', deadline = 0, tickTimer = null, bid = '';
 // Haptics: one small vocabulary, only where a touch means something (a key, a bid landing, a hit, the clock running out).
 // Android Chrome has navigator.vibrate. iOS Safari has none on purpose; toggling a hidden <input type=checkbox switch>
@@ -346,16 +365,31 @@ function joinView() {
       <span class="count chrome" id="ncount">0/20</span>
     </div>
     <div class="err" id="err" role="alert"></div>
-    <button class="btn" data-anim><span>Deltag</span>${icon('arrow-right')}</button>
+    <div class="cta" id="joinCta"><button class="btn" id="joinBtn" disabled data-anim><span>Skriv dit navn</span>${icon('arrow-right')}</button></div>
   </form>`;
 }
 function joinMount() {
   const f = $('#joinForm'), input = $('#name');
-  input.oninput = () => { $('#ncount').textContent = `${input.value.length}/20`; $('#err').textContent = ''; };
+  const btn = $('#joinBtn');
+  // iOS pans the whole screen up when a tap focuses the field, though the field is never under the keys.
+  // Focusing it ourselves with preventScroll keeps the screen still.
+  input.addEventListener('touchend', e => { if (document.activeElement !== input) { e.preventDefault(); input.focus({ preventScroll: true }); } });
+  const nudge = () => { const fd = f.querySelector('.field'); fd.classList.remove('shake'); void fd.offsetWidth; fd.classList.add('shake'); buzz('warn'); input.focus({ preventScroll: true }); };
+  // Without a name, a tap below the field (only the button is there) points at the field and keeps the keyboard up.
+  // Matched by position on the form: iOS hit-tests touches on the button's old spot while it slides above the keyboard.
+  const below = p => p.clientY > f.querySelector('.field').getBoundingClientRect().bottom;
+  f.addEventListener('touchstart', e => { if (btn.disabled && below(e.touches[0])) { e.preventDefault(); nudge(); } }, { passive: false });
+  f.addEventListener('mousedown', e => { if (btn.disabled && below(e)) { e.preventDefault(); nudge(); } });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && btn.disabled) { e.preventDefault(); nudge(); } }); // a disabled button blocks Enter-to-submit
+  input.oninput = () => {
+    $('#ncount').textContent = `${input.value.length}/20`; $('#err').textContent = '';
+    const ok = !!input.value.trim();
+    btn.disabled = !ok; btn.querySelector('span').textContent = ok ? 'Deltag' : 'Skriv dit navn';
+  };
   f.onsubmit = async e => {
     e.preventDefault();
     const name = input.value.trim();
-    if (!name) { $('#err').textContent = 'Skriv dit navn først.'; input.focus(); return; }
+    if (!name) return nudge();
     playIcon(f.querySelector('.btn'));
     const [ok, res] = await post('/api/join', { name });
     if (!ok) { $('#err').textContent = res.error || 'Det gik ikke. Prøv igen.'; return; }
