@@ -19,6 +19,7 @@
 <script src="/shared.js"></script>
 <script src="/vendor/rounded-drawer.js"></script>
 <script src="/vendor/keep-awake.js"></script>
+<script src="/vendor/embla/embla-carousel.umd.js"></script>
 <script type="module" src="/vendor/number-flow/index.js"></script>
 <style>
   html, body { height: 100%; overscroll-behavior: none; }
@@ -124,6 +125,7 @@
   .head h2 { font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .more { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raised); font-size: 14px; font-weight: 500; transition: transform 150ms var(--ease); }
   .more:active { transform: scale(.98); }
+  #more .ic { width: 16px; height: 16px; margin: 0 6px 0 -4px; color: var(--text-2); }
   .amount { display: flex; align-items: center; justify-content: center; gap: 6px; height: 64px; margin: 10px 0 8px; font-weight: 600; letter-spacing: -0.035em; }
   .amount #amt { font-size: var(--fs, 52px); line-height: 1; transition: font-size 150ms var(--ease); }
   .amount #amt.empty { color: var(--text-3); }
@@ -192,6 +194,27 @@
   .placed .seeit { align-self: center; margin-top: 12px; }
   .placed .change.gone { opacity: 0; transform: scale(0.9); pointer-events: none; }
   .others { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  /* Photo viewer: tap a photo for the whole set, large, swiped with Embla. */
+  .viewer { position: fixed; inset: 0; z-index: 40; background: #000; opacity: 0; scale: .97; transition: opacity 220ms var(--ease), scale 220ms var(--ease); }
+  .viewer.on { opacity: 1; scale: 1; }
+  .viewer[hidden] { display: block; visibility: hidden; pointer-events: none; }
+  .viewer .vp { height: 100%; overflow: hidden; touch-action: pan-y pinch-zoom; }
+  .viewer .vc { display: flex; height: 100%; }
+  .viewer .vc img { flex: 0 0 100%; min-width: 0; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .viewer .vtop { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 12px) 16px 24px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(rgb(0 0 0 / .55), transparent); }
+  .viewer .vx { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; background: rgb(17 18 20 / .7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--text); transition: transform 150ms var(--ease); }
+  .viewer .vx:active { transform: scale(.94); }
+  .viewer .vx svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  /* Last 30 s: the screen edges glow red, stronger as time runs out; the last 10 s they pulse. */
+  .edge { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity 600ms linear; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(255 60 70 / .45) 100%); box-shadow: inset 0 0 50px 14px rgb(255 60 70 / .75); }
+  .edge.blink { animation: edgeBlink 1s ease-in-out infinite; }
+  @keyframes edgeBlink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .edge.blink { animation: none; } }
+  .pausebar { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 100px); left: 50%; white-space: nowrap; z-index: 35; translate: -50% 0; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 500; box-shadow: 0 6px 20px rgb(0 0 0 / .4); transition: transform 220ms var(--ease), opacity 220ms var(--ease); }
+  .pausebar svg { width: 14px; height: 14px; fill: var(--warning); }
+  .pausebar[hidden] { display: inline-flex; opacity: 0; transform: translateY(12px); pointer-events: none; }
+  .ring.paused .arc { stroke: var(--text-3); }
+  body.paused .keys, body.paused #send { opacity: .4; pointer-events: none; transition: opacity 200ms var(--ease); }
   .more-n { height: 40px; min-width: 40px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: var(--raised); color: var(--text-2); font-size: 14px; font-weight: 600; }
   .face { padding: 0; border-radius: 50%; display: grid; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 140ms var(--ease); }
   .face:active { transform: scale(0.92); }
@@ -274,6 +297,9 @@
 <body>
 <main id="app"></main>
 <div class="offline" id="offline" role="status" hidden></div>
+<div class="pausebar" id="pausebar" role="status" hidden><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>Værten har sat spillet på pause</div>
+<div class="edge" id="edge" aria-hidden="true"></div>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Billeder" hidden><div class="vp" id="vp"><div class="vc" id="vc"></div></div><div class="vtop"><span class="pill" id="vnum"></span><button type="button" class="vx" id="vx" aria-label="Luk billeder"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="details" id="details" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
   <div class="grab" aria-hidden="true"><i></i></div>
@@ -506,7 +532,7 @@ function bidView() {
       ${q.images.length > 1 ? `<button type="button" class="pnav prev" data-step="-1" aria-label="Forrige billede" disabled>${chev(-1)}</button><button type="button" class="pnav next" data-step="1" aria-label="Næste billede">${chev(1)}</button>` : ''}
     </div>
     <form class="sheet" id="bidForm">
-      <div class="head"><div class="ttl"><h2>${esc(q.title)}</h2>${q.location ? `<p class="where">${icon('map-pin')}${esc(q.location)}</p>` : ''}</div><button type="button" class="more" id="more">Detaljer</button></div>
+      <div class="head"><div class="ttl"><h2>${esc(q.title)}</h2>${q.location ? `<p class="where">${icon('map-pin')}${esc(q.location)}</p>` : ''}</div><button type="button" class="more" id="more" data-anim>${icon('info')}Detaljer</button></div>
       <div class="amount" id="amount" aria-live="polite"><number-flow id="amt" class="empty" data-kr></number-flow></div>
       <div class="keys chrome" id="keys">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}
@@ -586,7 +612,7 @@ function bidMount() {
     if (k !== at()) buzz('tick');
   };
   track.onpointerup = drop; track.onpointercancel = drop;
-  track.onclick = () => { if (!dragged) openDetails(); dragged = false; };
+  track.onclick = () => { if (!dragged) openViewer(at()); dragged = false; };
   $('#bidForm').onsubmit = async e => {
     e.preventDefault();
     if (!bid) return;
@@ -623,13 +649,17 @@ function pokeRing() {
 }
 function tick() {
   const ring = $('#ring'); if (!ring) return;
-  const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
+  const left = S.paused ? S.endsIn : Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
+  ring.classList.toggle('paused', !!S.paused);
+  const edge = $('#edge'), danger = !S.paused && left > 0 && left <= 30000;
+  edge.style.opacity = danger ? Math.min(1, .2 + .8 * (30000 - left) / 20000) : 0; // faint at 30 s, full from 10 s
+  edge.classList.toggle('blink', danger && left <= 10000);
   // m:ss from a minute up, like the big screen; plain text so a rolling digit never reads as "59 5"
   ring.querySelector('b').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s;
   ring.classList.toggle('long', s >= 60);
   ring.querySelector('.arc').setAttribute('stroke-dashoffset', 100 - left / (S.seconds * 1000) * 100);
   ring.classList.toggle('warn', s <= 10 && s > 5);
-  if (s <= 5 && s > 0 && s !== ring._s) buzz(s === 1 ? 'warn' : 'tick'); // the last seconds tick in the hand
+  if (!S.paused && s <= 5 && s > 0 && s !== ring._s) buzz(s === 1 ? 'warn' : 'tick'); // the last seconds tick in the hand
   ring._s = s;
   ring.classList.toggle('hot', s <= 5);
 }
@@ -648,6 +678,27 @@ function openDetails() {
   d.hidden = s.hidden = false; $('#dbody').scrollTop = 0;
   requestAnimationFrame(() => requestAnimationFrame(() => { d.classList.add('on'); s.classList.add('on'); $('#dtitle').focus({ preventScroll: true }); }));
 }
+let embla = null, viewerFrom = null;
+function openViewer(start) {
+  const imgs = S.question.images, v = $('#viewer');
+  $('#vc').innerHTML = imgs.map((s, i) => `<img src="${s}" alt="Billede ${i + 1} af ${imgs.length}" draggable="false">`).join('');
+  embla?.destroy();
+  embla = EmblaCarousel($('#vp'), { startIndex: start, duration: 22 });
+  const num = () => { $('#vnum').textContent = `${embla.selectedScrollSnap() + 1} / ${imgs.length}`; };
+  embla.on('select', () => { num(); buzz('tick'); }); num();
+  viewerFrom = document.activeElement;
+  v.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.add('on'); $('#vx').focus({ preventScroll: true }); }));
+}
+function closeViewer() {
+  const v = $('#viewer');
+  if (!v.classList.contains('on')) return;
+  const k = embla?.selectedScrollSnap() || 0, track = $('#track');
+  if (track) { track.scrollLeft = k * track.clientWidth; track.onscroll?.(); } // the bid screen shows the photo you stopped at
+  v.classList.remove('on');
+  setTimeout(() => { if (!v.classList.contains('on')) { v.hidden = true; embla?.destroy(); embla = null; } }, 240);
+  viewerFrom?.focus?.({ preventScroll: true });
+}
+$('#vx').onclick = closeViewer;
 function closeDetails() {
   const d = $('#details'), s = $('#scrim');
   if (!d.classList.contains('on')) return;
@@ -657,7 +708,7 @@ function closeDetails() {
 }
 RoundedDrawer.mount([$('#details')]);
 $('#scrim').onclick = closeDetails;
-addEventListener('keydown', e => { if (e.key === 'Escape') closeDetails(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; closeViewer(); closeDetails(); });
 // Drag down to close: from the handle always, from the content only when it is scrolled to the top.
 (() => {
   const d = $('#details'), body = $('#dbody');
@@ -828,8 +879,11 @@ function render(force) {
   const phase = !me ? 'join' : localStorage.getItem('quizPicked') !== me.id ? 'pick' : S.phase === 'lobby' ? 'wait' : S.phase === 'question' ? (answered ? 'placed' : 'bid') : S.phase === 'reveal' ? 'result' : 'final';
   const key = phase === 'pick' ? 'pick' : [phase, S.qi].join('|');
   const V = { join: [joinView, joinMount], pick: [pickView, pickMount], wait: [waitView, gameMount], bid: [bidView, bidMount], placed: [placedView, () => { $('#more').onclick = openDetails; gameMount(); placedUpdate(); changeMount(); }], result: [resultView, resultMount], final: [finalView] }[phase];
+  $('#pausebar').hidden = !S.paused; document.body.classList.toggle('paused', !!S.paused);
+  if (phase !== 'bid') { $('#edge').style.opacity = 0; $('#edge').classList.remove('blink'); }
   if (key !== shownKey || force) {
     const first = !shownKey; shownKey = key;
+    if (phase !== 'bid' && phase !== 'placed') closeViewer();
     if (phase !== 'bid') { closeDetails(); document.querySelector('.keypop')?.classList.remove('on'); document.querySelector('.talk')?.classList.remove('on'); }
     clearInterval(tickTimer); cancelAnimationFrame(GAME.raf);
     const paint = () => { $('#app').innerHTML = V[0](); V[1]?.(); };

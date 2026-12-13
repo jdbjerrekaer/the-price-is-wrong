@@ -56,7 +56,7 @@ const lanIp = Object.values(os.networkInterfaces()).flat().find(i => i.family ==
 const joinUrl = `http://${lanIp}:${PORT}/`;
 
 const players = new Map(); // secret id -> { pid, name, score, guess, points }
-let roundSecs = SECONDS, nextPid = 1, phase = 'lobby', qi = -1, deadline = 0, roundEnd = 0, timer = null, results = [], soon = null;
+let roundSecs = SECONDS, nextPid = 1, phase = 'lobby', qi = -1, deadline = 0, roundEnd = 0, timer = null, results = [], soon = null, pausedAt = 0;
 const clients = new Set();
 
 function state() {
@@ -71,7 +71,8 @@ function state() {
       description: showPrice ? q.description : maskPrice(q.description || '', q.price),
       price: showPrice ? q.price : undefined,
     },
-    endsIn: phase === 'question' ? Math.max(0, deadline - Date.now()) : 0,
+    endsIn: phase === 'question' ? Math.max(0, deadline - (pausedAt || Date.now())) : 0,
+    paused: phase === 'question' && !!pausedAt,
     allIn: phase === 'question' && deadline < roundEnd,
     players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0 })).sort((a, b) => b.score - a.score),
     answered: [...players.values()].filter(p => p.guess != null && !p.changing).map(p => p.pid), // a bid being changed is not in yet
@@ -90,7 +91,7 @@ function startQuestion() {
   for (const p of players.values()) { p.guess = null; p.points = 0; p.lockAt = 0; p.changing = false; if (qi % 5 === 0) p.streak = p.best = 0; } // the Hammerslag record starts over every 5 items
   results = [];
   phase = 'question';
-  roundSecs = SECONDS;
+  roundSecs = SECONDS; pausedAt = 0;
   deadline = roundEnd = Date.now() + roundSecs * 1000;
   clearTimeout(timer);
   timer = setTimeout(reveal, roundSecs * 1000);
@@ -100,7 +101,7 @@ function startQuestion() {
 // Everyone has bid: the round ends ALL_IN_MS later (the big screen counts it down). Someone changing a bid or a
 // new player joining puts the round back on its own clock.
 function settle() {
-  if (phase !== 'question') return;
+  if (phase !== 'question' || pausedAt) return; // resume() settles again
   clearTimeout(soon);
   const ps = [...players.values()];
   if (!ps.length || ps.some(p => p.guess == null || p.changing)) { deadline = roundEnd; return; }
@@ -108,9 +109,24 @@ function settle() {
   soon = setTimeout(reveal, deadline - Date.now());
 }
 
+// The host stops the clock. On resume every round time moves on by the pause, so the speed bonus ignores it.
+function pause() {
+  if (phase !== 'question' || pausedAt) return;
+  pausedAt = Date.now(); clearTimeout(timer); clearTimeout(soon);
+  broadcast();
+}
+function resume() {
+  if (phase !== 'question' || !pausedAt) return;
+  const gap = Date.now() - pausedAt; pausedAt = 0;
+  deadline += gap; roundEnd += gap;
+  for (const p of players.values()) { if (p.bidAt) p.bidAt += gap; if (p.lockAt) p.lockAt += gap; }
+  timer = setTimeout(reveal, roundEnd - Date.now());
+  settle(); broadcast();
+}
+
 function reveal() {
   if (phase !== 'question') return;
-  clearTimeout(timer); clearTimeout(soon);
+  clearTimeout(timer); clearTimeout(soon); pausedAt = 0;
   const price = questions[qi].price;
   const guessed = [...players.values()].filter(p => p.guess != null);
   const best = Math.min(...guessed.map(p => Math.abs(p.guess - price)));
@@ -193,6 +209,7 @@ const server = http.createServer(async (req, res) => {
     const pl = players.get(id);
     const g = Math.round(Number(guess));
     if (!pl) return send(res, 404, { error: 'Ukendt spiller' });
+    if (pausedAt) return send(res, 409, { error: 'Spillet er sat på pause' });
     if (phase !== 'question' || (pl.guess != null && !pl.changing)) return send(res, 409, { error: 'Ikke muligt nu' });
     if (!Number.isFinite(g) || g < 0 || g > 1e9) return send(res, 400, { error: 'Ugyldigt beløb' });
     pl.guess = g; pl.changing = false; pl.bidAt = Date.now(); pl.lockAt = pl.bidAt + CHANGE_MS; // a changed bid counts from when it was changed
@@ -316,6 +333,7 @@ const server = http.createServer(async (req, res) => {
     const action = p.slice('/api/host/'.length);
     if (action === 'next' && (phase === 'lobby' || phase === 'reveal')) startQuestion();
     else if (action === 'reveal') reveal();
+    else if (action === 'pause') pausedAt ? resume() : pause();
     else if (action === 'unpic') { // the host takes down a photo; the player falls back to letters
       const pl = [...players.values()].find(x => String(x.pid) === url.searchParams.get('pid'));
       if (pl && pl.photo) { pl.photo = null; pl.av = null; broadcast(); }

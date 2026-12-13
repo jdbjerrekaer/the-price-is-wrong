@@ -117,6 +117,23 @@
   .ring b { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .ring.warn .arc { stroke: var(--warning); } .ring.warn b { color: var(--warning); }
   .ring.hot .arc { stroke: var(--danger); } .ring.hot b { color: var(--danger); animation: tick 1s var(--ease) infinite; }
+  /* The host clicks the clock (or presses P) to pause. Hover swaps the number for a pause sign; paused shows play. */
+  button.ring { border-radius: 50%; cursor: pointer; transition: scale 160ms var(--ease); }
+  button.ring b, .ring .pp { transition: opacity 160ms var(--ease), scale 160ms var(--ease); }
+  .ring .pp { transform: none; position: absolute; inset: 0; margin: auto; width: 2rem; height: 2rem; opacity: 0; scale: .7; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ring .play { display: none; fill: var(--text); stroke: none; }
+  @media (hover: hover) and (pointer: fine) {
+    button.ring:hover { scale: 1.06; }
+    button.ring:hover b { opacity: 0; scale: .7; }
+    button.ring:hover .pp { opacity: 1; scale: 1; }
+  }
+  button.ring:active { scale: .94; }
+  .ring.paused b { opacity: 0; scale: .7; }
+  .ring.paused .pp { opacity: 1; scale: 1; }
+  .ring.paused .bars { display: none; } .ring.paused .play { display: block; }
+  .ring.paused .arc { stroke: var(--text-3); }
+  .ring.paused .track { animation: pausedPulse 1.6s var(--ease-io, ease-in-out) infinite alternate; }
+  @keyframes pausedPulse { to { stroke: var(--line-2); } }
   @keyframes tick { 0% { transform: scale(1.12); } 40%, 100% { transform: scale(1); } }
   .info h2 { font-size: 2.9rem; margin: 1.3rem 0 .8rem; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: .55rem; color: var(--text-2); font-size: 1.1rem; }
@@ -169,7 +186,9 @@
   .ranks li.best { background: color-mix(in srgb, var(--gold) 12%, var(--raised)); }
   .ranks li.best .n { color: var(--gold); }
   .ranks .hit { color: var(--gold); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
-  .nobids { color: var(--text-2); font-size: 1.3rem; }
+  .nobids { display: grid; gap: .35rem; margin-bottom: 1.6rem; padding: 1.4rem 1.6rem; border-radius: calc(var(--r-panel) + .5rem); background: var(--surface); animation: rise 480ms var(--ease) both; animation-delay: 1700ms; }
+  .nobids b { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+  .nobids span { color: var(--text-2); font-size: 1.2rem; text-wrap: pretty; }
 
   /* Standings */
   .board { max-width: 64rem; width: 100%; justify-self: center; padding-bottom: 4.6rem; display: flex; flex-direction: column; min-height: 0; }
@@ -268,10 +287,13 @@ $('#profClose').onclick = () => prof.close();
 prof.onclick = e => { if (e.target === prof) prof.close(); }; // click on the backdrop
 const act = $('#action');
 act.onclick = () => act._fn?.();
+const togglePause = () => S?.phase === 'question' && fetch(`/api/host/pause?key=${KEY}`, { method: 'POST' });
+document.addEventListener('click', e => { if (e.target.closest('#ring')) togglePause(); });
 // Arrow keys flip the photos when there are some; otherwise ArrowRight moves on like Space.
 addEventListener('keydown', e => {
   if (e.repeat || prof.open) return;
   if (stepPhoto && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return stepPhoto(e.key === 'ArrowLeft' ? -1 : 1); }
+  if (e.key === 'p' || e.key === 'P') return togglePause();
   if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (!act.disabled) act.click(); }
 });
 const lst = $('#listing');
@@ -362,9 +384,10 @@ function question() {
     <div class="info">
       <div class="qhead">
         <div class="eyebrow chrome">Vare ${S.qi + 1} af ${S.total}</div>
-        <div class="ring" id="ring" role="timer" aria-label="Tid tilbage">
-          <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><b></b>
-        </div>
+        <button type="button" class="ring" id="ring" aria-label="Sæt på pause">
+          <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><b role="timer"></b>
+          <svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M8 5v14M16 5v14"/><path class="play" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        </button>
       </div>
       <h2>${esc(q.title)}</h2>
       ${meta ? `<div class="meta">${meta}</div>` : ''}
@@ -414,7 +437,9 @@ function startSlides(auto = true) {
 }
 function tick() {
   const ring = $('#ring'); if (!ring) return;
-  const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
+  const left = S.paused ? S.endsIn : Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
+  ring.classList.toggle('paused', !!S.paused); ring.setAttribute('aria-label', S.paused ? 'Fortsæt' : 'Sæt på pause');
+  if (S.paused) $('#bidcount').innerHTML = 'Pause · klik på uret for at fortsætte';
   ring.querySelector('b').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s;
   // Everyone has bid: the ring refills and runs down the last 5 s, and the count line says why.
   ring.querySelector('.arc').setAttribute('stroke-dashoffset', 100 - (left / (S.allIn ? 5000 : S.seconds * 1000)) * 100);
@@ -438,12 +463,16 @@ function reveal() {
       <span class="n">${i + 1}</span>${avatar(S.players.find(p => p.pid === r.pid) || r.name, { size: 38, ring: 'var(--surface)' })}
       <span class="name">${esc(r.name)}</span><span class="hit">${r.hit ? 'Ramt plet' : ''}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
   const facts = [q.condition, q.reduced && 'Sat ned i pris', ...q.details].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('');
+  const listing = `${facts ? `<div class="facts chrome">${facts}</div>` : ''}<div class="desc"><p>${esc(q.description)}</p></div>`;
+  // Nobody bid: say so in a card, and fill the space with the listing instead of leaving it empty.
+  const none = `<div class="listing"><div class="nobids"><b>Ingen bud</b><span>${S.players.length ? `Ingen af de ${S.players.length} spillere nåede at byde, så ingen får point for denne.` : 'Der var ingen spillere med i denne runde.'}</span></div>${listing}</div>`;
   return `<section class="screen rv">
     ${stage(q, `<figcaption>${esc(q.title)}</figcaption>`)}
     <div class="verdict">
+      <div class="eyebrow chrome">Vare ${S.qi + 1} af ${S.total} · prisen</div>
       <div class="price" id="hammer">${icon('hammer')}${flowKr('price')}</div>
-      <div class="swap">${rows ? `<ol class="ranks">${rows}</ol>` : '<p class="nobids">Ingen nåede at byde på denne.</p>'}
-      <div class="listing out">${facts ? `<div class="facts chrome">${facts}</div>` : ''}<div class="desc"><p>${esc(q.description)}</p></div></div></div>
+      <div class="swap">${rows ? `<ol class="ranks">${rows}</ol>` : none}
+      <div class="listing out">${listing}</div></div>
     </div>
   </section>`;
 }
