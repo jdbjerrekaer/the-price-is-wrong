@@ -388,15 +388,6 @@ function joinMount() {
   setTimeout(autoGo, 300);
   // iOS AutoFill types the name in letter by letter, then marks the field :-webkit-autofill and closes the keyboard.
   // So on blur, join if the field carries that mark or the name changed without typing.
-  // ?debug: show what the browser reports when it fills the name, to tune the auto-join rule on real phones.
-  if (location.search.includes('debug')) {
-    const log = Object.assign(document.createElement('pre'), { style: 'position:fixed;top:0;left:0;right:0;z-index:99;margin:0;padding:6px;font:11px/1.3 monospace;background:#000c;color:#0f0;max-height:40vh;overflow:auto;white-space:pre-wrap' });
-    document.body.append(log); let last = input.value;
-    const w = s => { log.textContent = s + '\n' + log.textContent; };
-    ['beforeinput', 'input', 'change', 'focus', 'blur'].forEach(t => input.addEventListener(t, e => w(`${t} type=${e.inputType ?? '-'} val="${input.value}" af=${input.matches(':-webkit-autofill')}`)));
-    setInterval(() => { if (input.value !== last) { w(`poll val="${input.value}"`); last = input.value; } }, 200);
-    w(`debug on, requestSubmit=${typeof f.requestSubmit}`);
-  }
   let was = input.value.length, typed = input.value;
   input.addEventListener('input', () => { const jump = input.value.length - was >= 2; was = input.value.length; if (jump) setTimeout(autoGo, 0); else typed = input.value; });
   input.addEventListener('blur', () => setTimeout(() => { if (input.value !== typed || input.matches(':-webkit-autofill')) autoGo(); }, 50));
