@@ -59,13 +59,21 @@
   .chip { transition: scale 140ms var(--ease); }
   @media (hover: hover) and (pointer: fine) { .chip:hover { scale: 1.01; } }
   .chip:active { scale: 0.99; }
-  .prof { margin: auto; width: min(26rem, 90vw); padding: 2rem; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); color: var(--text); text-align: center; }
-  .prof::backdrop { background: rgb(0 0 0 / .6); }
+  /* A player card: the face, three numbers, and quiet actions. Removing takes a second click instead of a browser alert. */
+  .prof { margin: auto; width: min(24rem, 90vw); padding: 1.75rem 1.25rem 1.25rem; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--text); font: inherit; text-align: center; box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+  .prof::backdrop { background: rgb(0 0 0 / .72); backdrop-filter: blur(6px); }
   .prof[open] { animation: enter 220ms var(--ease) both; }
-  .prof h3 { margin-top: 1rem; font-size: 1.8rem; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-  .prof p { margin-top: .3rem; color: var(--text-2); font-size: 1.1rem; }
-  .prof .row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1.6rem; }
-  .prof .kick { background: var(--danger); color: var(--canvas); }
+  .prof .av { margin: 0 auto; box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--line-2); }
+  .prof h3 { margin-top: 1rem; font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .prof .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: 1.25rem; }
+  .prof .stats div { padding: .8rem .4rem; border-radius: var(--r-panel); background: var(--raised); }
+  .prof .stats b { display: block; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .prof .stats small { color: var(--text-3); font-size: .9rem; font-weight: 500; }
+  .prof .stats span { display: block; margin-top: .15rem; color: var(--text-3); font-size: .85rem; font-weight: 500; }
+  .prof .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; margin-top: 1.25rem; }
+  .prof .row .btn { min-height: 48px; padding: 0 16px; font-size: 16px; }
+  .prof .kick { background: var(--raised); color: var(--danger); transition: transform 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease); }
+  .prof .kick.sure { background: var(--danger); color: var(--canvas); }
   /* Hammerslag record: the mini game the phones play while waiting. */
   .champ { display: inline-flex; align-items: center; gap: .8rem; margin-top: 1.6rem; font-size: 1.15rem; color: var(--text-2); }
   .champ:empty { display: none; }
@@ -217,7 +225,7 @@
   <button class="btn" id="action" data-anim hidden></button>
 </footer>
 <dialog class="prof" id="prof" aria-labelledby="profName"><div id="profBody"></div>
-  <div class="row"><button class="btn ghost" id="profPic">Fjern foto</button><button class="btn kick" id="profKick">Fjern spiller</button><button class="btn ghost" id="profClose">Luk</button></div>
+  <div class="row"><button class="btn ghost" id="profClose">Luk</button><button class="btn ghost" id="profPic">Fjern foto</button><button class="btn kick" id="profKick">Fjern spiller</button></div>
 </dialog>
 <script>
 const KEY = new URLSearchParams(location.search).get('key');
@@ -245,10 +253,15 @@ const prof = $('#prof');
 function openProfile(pid) {
   const p = S.players.find(x => x.pid === pid); if (!p) return;
   const rank = S.players.indexOf(p) + 1;
-  $('#profBody').innerHTML = `${avatar(p, { size: 140 })}<h3 id="profName">${esc(p.name)}</h3><p>${num(p.score)} point · nr. ${rank} af ${S.players.length}${p.best ? ` · Hammerslag ${p.best} i træk` : ''}</p>`;
+  $('#profBody').innerHTML = `${avatar(p, { size: 112 })}<h3 id="profName">${esc(p.name)}</h3>
+    <div class="stats"><div><b>${num(p.score)}</b><span>point</span></div><div><b>${rank}<small> / ${S.players.length}</small></b><span>plads</span></div><div><b>${p.best || 0}</b><span>rekord</span></div></div>`;
   $('#profPic').hidden = !p.av?.startsWith('p:');
   $('#profPic').onclick = () => { fetch(`/api/host/unpic?key=${KEY}&pid=${pid}`, { method: 'POST' }); prof.close(); };
-  $('#profKick').onclick = () => { if (confirm(`Fjern ${p.name} fra spillet? Point forsvinder.`)) { fetch(`/api/host/kick?key=${KEY}&pid=${pid}`, { method: 'POST' }); prof.close(); } };
+  const kick = $('#profKick'); kick.classList.remove('sure'); kick.textContent = 'Fjern spiller';
+  kick.onclick = () => { // first click asks, second removes
+    if (!kick.classList.contains('sure')) { kick.classList.add('sure'); kick.textContent = 'Ja, fjern'; return; }
+    fetch(`/api/host/kick?key=${KEY}&pid=${pid}`, { method: 'POST' }); prof.close();
+  };
   prof.showModal();
 }
 $('#profClose').onclick = () => prof.close();
