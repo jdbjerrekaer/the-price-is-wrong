@@ -386,8 +386,10 @@ function joinMount() {
   // Browsers report those fills with different inputTypes (or none), so the jump in length is the signal.
   const autoGo = () => { if (input.value.trim().length > 1 && f.isConnected) f.requestSubmit(); };
   setTimeout(autoGo, 300);
-  let was = input.value.length;
-  input.addEventListener('input', () => { const jump = input.value.length - was >= 2; was = input.value.length; if (jump) setTimeout(autoGo, 0); });
+  // iOS AutoFill can fill without an input event we see, then closes the keyboard: on blur, join if the name wasn't typed.
+  let was = input.value.length, typed = input.value;
+  input.addEventListener('input', () => { const jump = input.value.length - was >= 2; was = input.value.length; if (jump) setTimeout(autoGo, 0); else typed = input.value; });
+  input.addEventListener('blur', () => setTimeout(() => { if (input.value !== typed) autoGo(); }, 50));
   input.oninput = () => {
     $('#ncount').textContent = `${input.value.length}/20`; $('#err').textContent = '';
     const ok = !!input.value.trim();
