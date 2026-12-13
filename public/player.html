@@ -63,6 +63,8 @@
   .avopt[aria-checked="true"] { box-shadow: 0 0 0 3px var(--canvas), 0 0 0 5px var(--gold); }
   .pick .photo-btn { width: 100%; max-width: 340px; }
   .pick .note { font-size: 13px; color: var(--text-3); max-width: 300px; }
+  /* When the screen is taller than the phone (Safari's bottom bar takes room), the button stays whole at the bottom and the avatars scroll under it. */
+  .pick .go, .join .btn { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 20px); flex: none; box-shadow: 0 0 0 20px var(--canvas), 0 44px 0 20px var(--canvas), 0 -36px 24px var(--canvas); } /* the second shadow covers the gap down to the screen edge, home bar included */
   .pick .go { width: 100%; margin-top: auto; }
   /* Waiting: "Stop prisen" mini game. A price runs up; stop it on the target. */
   .wait { align-items: center; text-align: center; }

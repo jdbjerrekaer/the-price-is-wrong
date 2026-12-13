@@ -55,6 +55,10 @@
   .chip .unpic:hover { background: var(--danger); color: var(--canvas); }
   /* Player profile: click a name chip or a standings row to see the player, take down a photo or remove them. */
   .chip, .board li[data-pid] { cursor: pointer; }
+  /* The scale property, not transform: the chip's pop-in animation holds transform. */
+  .chip { transition: scale 140ms var(--ease); }
+  @media (hover: hover) and (pointer: fine) { .chip:hover { scale: 1.01; } }
+  .chip:active { scale: 0.99; }
   .prof { margin: auto; width: min(26rem, 90vw); padding: 2rem; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); color: var(--text); text-align: center; }
   .prof::backdrop { background: rgb(0 0 0 / .6); }
   .prof[open] { animation: enter 220ms var(--ease) both; }
