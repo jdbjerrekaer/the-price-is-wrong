@@ -382,10 +382,12 @@ function joinMount() {
   f.addEventListener('mousedown', e => { if (btn.disabled && below(e)) { e.preventDefault(); nudge(); } });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && btn.disabled) { e.preventDefault(); nudge(); } }); // a disabled button blocks Enter-to-submit
   // Auto-join when the browser fills the name (form restore after a reload, or an AutoFill pick), never while typing.
-  // Chrome (Android too) and Safari mark a browser-filled field :-webkit-autofill; a missing inputType covers fills that skip the mark.
+  // Typing adds one letter per input event; AutoFill, a keyboard name suggestion or a paste adds several at once.
+  // Browsers report those fills with different inputTypes (or none), so the jump in length is the signal.
   const autoGo = () => { if (input.value.trim().length > 1 && f.isConnected) f.requestSubmit(); };
   setTimeout(autoGo, 300);
-  input.addEventListener('input', e => setTimeout(() => { if (!e.inputType || input.matches(':-webkit-autofill')) autoGo(); }, 0));
+  let was = input.value.length;
+  input.addEventListener('input', () => { const jump = input.value.length - was >= 2; was = input.value.length; if (jump) setTimeout(autoGo, 0); });
   input.oninput = () => {
     $('#ncount').textContent = `${input.value.length}/20`; $('#err').textContent = '';
     const ok = !!input.value.trim();
