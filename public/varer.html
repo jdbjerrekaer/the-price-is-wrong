@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varer · Hvad koster den?</title>
+<link rel="stylesheet" href="/base.css">
+<style>
+  body { min-height: 100dvh; }
+  main { max-width: 46rem; margin: 0 auto; padding: 48px 24px 96px; }
+  .eyebrow { color: var(--text-2); font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  h1 { font-size: 40px; margin: 8px 0 6px; }
+  .lead { color: var(--text-2); margin-bottom: 28px; }
+  .toast { margin-bottom: 20px; padding: 14px 16px; border-radius: var(--r-panel); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .toast.ok { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 45%, transparent); }
+  .toast.bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent); }
+  .toast[hidden] { display: none; }
+  .add { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: var(--r-panel); background: var(--surface); margin-bottom: 32px; }
+  .add p { color: var(--text-2); font-size: 15px; line-height: 1.45; }
+  .add p b { color: var(--text); font-weight: 600; }
+  .bm { flex: none; text-decoration: none; cursor: grab; }
+  .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .bar h2 { font-size: 20px; }
+  .btn.small { min-height: 40px; padding: 0 16px; font-size: 15px; }
+  ol { list-style: none; padding: 0; display: grid; gap: 6px; }
+  li { display: grid; grid-template-columns: 28px 56px 1fr auto; align-items: center; gap: 14px; padding: 8px 10px 8px 12px; border-radius: var(--r-panel); background: var(--surface); cursor: grab; transition: background-color 150ms var(--ease), opacity 150ms var(--ease); }
+  li:focus-visible { outline-offset: 0; }
+  li.drag { opacity: .4; }
+  li.done { cursor: default; opacity: .55; }
+  li .n { color: var(--text-3); font-weight: 600; text-align: center; font-size: 15px; }
+  li img { width: 56px; height: 56px; border-radius: var(--r-control); object-fit: cover; background: var(--sunken); outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; }
+  li .t { min-width: 0; }
+  li .t b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .t small { color: var(--text-2); font-size: 14px; }
+  .rm { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); font-size: 22px; line-height: 1; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+  .rm:active { transform: scale(.96); }
+  @media (hover: hover) and (pointer: fine) { .rm:hover { background: var(--raised); color: var(--danger); } li:not(.done):hover { background: var(--raised); } }
+  .time { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-radius: var(--r-panel); background: var(--surface); margin-bottom: 32px; }
+  .time label { font-weight: 600; }
+  .time small { display: block; color: var(--text-2); font-size: 14px; font-weight: 400; }
+  .time select { font: inherit; font-size: 16px; color: var(--text); background: var(--raised); border: 0; border-radius: var(--r-control); padding: 10px 14px; }
+  .hint { color: var(--text-3); font-size: 14px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow chrome"><a href="" id="back" style="color:inherit">Storskærm</a> · Varer</div>
+  <h1>Varer</h1>
+  <p class="lead" id="lead"></p>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="add">
+    <a class="btn bm" id="bm" href="#">Tilføj til quiz</a>
+    <p><b>Træk knappen op i bogmærkelinjen.</b> Åbn en annonce på Facebook Marketplace i Chrome, og klik på bogmærket. Annoncen kommer sidst i listen.</p>
+  </div>
+  <div class="time"><label for="secs">Tid pr. vare<small>Gælder fra næste vare</small></label><select id="secs"><option value="30">30 sek.</option><option value="60">1 min.</option><option value="90">1½ min.</option><option value="120">2 min.</option><option value="180">3 min.</option><option value="300">5 min.</option><option value="600">10 min.</option></select></div>
+  <div class="bar"><h2>Rækkefølge</h2><button class="btn ghost small" id="shuffle" type="button">Bland</button></div>
+  <ol id="list"></ol>
+  <p class="hint">Træk en vare for at flytte den, eller vælg den og brug Alt + pil op/ned. Viste varer ligger fast.</p>
+</main>
+<script src="/shared.js"></script>
+<script>
+const KEY = new URLSearchParams(location.search).get('key');
+const api = (p, body) => fetch(`/api/host/${p}?key=${KEY}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(async r => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }));
+let items = [], played = 0;
+$('#back').href = `/host?key=${KEY}`;
+api('settings').then(r => { if (r.ok) $('#secs').value = r.seconds; });
+$('#secs').onchange = async e => { const r = await api('settings', { seconds: +e.target.value }); toast(r.ok ? `Tid pr. vare: ${e.target.selectedOptions[0].text}` : r.error, r.ok); };
+
+function toast(text, ok) { const t = $('#toast'); t.hidden = false; t.className = `toast ${ok ? 'ok' : 'bad'}`; t.textContent = text; }
+
+async function load() {
+  const r = await api('listings');
+  if (!r.ok) return toast(r.error || 'Kunne ikke hente varerne', false);
+  items = r.items; played = r.played; draw();
+}
+function draw() {
+  $('#lead').textContent = `${items.length} varer${played ? `, ${played} vist` : ''}`;
+  $('#list').innerHTML = items.map((q, i) => `<li data-id="${esc(q.id)}" class="${i < played ? 'done' : ''}" ${i < played ? '' : 'draggable="true" tabindex="0"'}>
+    <span class="n">${i + 1}</span>${q.image ? `<img src="${q.image}" alt="" draggable="false">` : '<img alt="">'}
+    <span class="t"><b>${esc(q.title)}</b><small>${q.photos} ${q.photos === 1 ? 'billede' : 'billeder'}${i < played ? ' · vist' : ''}</small></span>
+    ${i < played ? '<span></span>' : `<button class="rm" type="button" aria-label="Fjern ${esc(q.title)}">&times;</button>`}</li>`).join('');
+}
+async function save(next) {
+  const before = items; items = next; draw();
+  const r = await api('order', { ids: items.map(q => q.id) });
+  if (!r.ok) { items = before; draw(); toast(r.error, false); }
+}
+
+// Drag to reorder (the host is on a computer). Played items stay where they are.
+let dragId = null;
+const list = $('#list');
+list.addEventListener('dragstart', e => { const li = e.target.closest('li[draggable]'); if (!li) return; dragId = li.dataset.id; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+list.addEventListener('dragover', e => {
+  const li = e.target.closest('li'); if (!dragId || !li || li.classList.contains('done') || li.dataset.id === dragId) return;
+  e.preventDefault();
+  const r = li.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, el = list.querySelector(`[data-id="${CSS.escape(dragId)}"]`);
+  if (after ? li.nextElementSibling !== el : li.previousElementSibling !== el) li[after ? 'after' : 'before'](el);
+});
+list.addEventListener('dragend', () => {
+  if (!dragId) return; dragId = null;
+  const order = [...list.children].map(li => li.dataset.id), byId = new Map(items.map(q => [q.id, q]));
+  save(order.map(id => byId.get(id)));
+});
+list.addEventListener('keydown', e => {
+  const li = e.target.closest('li[draggable]'); if (!li || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const i = items.findIndex(q => q.id === li.dataset.id), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  if (j < played || j >= items.length) return;
+  const next = [...items]; [next[i], next[j]] = [next[j], next[i]];
+  save(next).then(() => list.querySelector(`[data-id="${CSS.escape(next[j].id)}"]`)?.focus());
+});
+list.addEventListener('click', async e => {
+  const b = e.target.closest('.rm'); if (!b) return;
+  const li = b.closest('li'), q = items.find(x => x.id === li.dataset.id);
+  const r = await api('remove', { id: q.id });
+  if (!r.ok) return toast(r.error, false);
+  toast(`Fjernet: ${q.title}`, true); load();
+});
+// Shuffle the items still to come (Fisher-Yates), so similar ones stop sitting together.
+$('#shuffle').onclick = () => {
+  const rest = items.slice(played);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  save([...items.slice(0, played), ...rest]);
+};
+
+// The bookmarklet: runs on a Facebook listing in the host's own logged-in Chrome and comes back here with the listing in the #hash.
+// shortcut: reads Facebook's visible text (English or Danish labels); if Facebook changes its page, check the result here.
+function grab(target) {
+  const id = (location.pathname.match(/\/marketplace\/item\/(\d+)/) || [])[1], main = document.querySelector('[role=main]');
+  if (!id || !main) return alert('Åbn en annonce på Facebook Marketplace først.');
+  [...main.querySelectorAll('[role=button]')].filter(b => /^(See more|Se mere)$/.test(b.textContent.trim())).forEach(b => b.click());
+  setTimeout(() => {
+    const L = main.innerText.split('\n').map(s => s.trim()).filter(Boolean), at = re => L.findIndex(l => re.test(l));
+    const pm = L[1].match(/(?:DKK|kr\.?)\s?([\d.,]+)|([\d.,]+)\s?(?:kr|DKK)/i);
+    const lm = (L.find(l => /^(Listed|Sat til salg) /.test(l)) || '').match(/^(?:Listed|Sat til salg) (.+?) (?:in|i) (.+)$/) || [];
+    const end = at(/Location is approximate|Placering(en)? er (omtrentlig|cirka)/), di = at(/^(Details|Detaljer|Oplysninger)$/);
+    const LABEL = /^(Condition|Stand|Brand|Mærke|Color|Colour|Farve|Size|Størrelse|Material|Materiale|Type|Model)$/;
+    let condition = '', details = [], desc = [];
+    for (let i = di + 1; di > -1 && i < end; i++) {
+      if (LABEL.test(L[i]) && i + 1 < end) { if (/^(Condition|Stand)$/.test(L[i])) condition = L[i + 1]; else details.push(L[i + 1]); i++; }
+      else desc.push(L[i]);
+    }
+    const si = at(/^(Seller details|Sælgeroplysninger|Oplysninger om sælger)$/);
+    const seen = new Set(), images = [];
+    for (const i of main.querySelectorAll('img')) {
+      if (i.naturalWidth < 400 || i.closest('a[href*="/marketplace/item/"]')) continue;
+      const k = (i.src.match(/\d+_\d+_\d+_n/) || [i.src])[0];
+      if (!seen.has(k)) { seen.add(k); images.push(i.src); }
+    }
+    const av = document.querySelector('a[href*="/marketplace/profile/"] image');
+    const p = {
+      id, title: L[0], price: pm ? +(pm[1] || pm[2]).replace(/[.,]/g, '') : 0, condition, details,
+      // a second price on the price line is the old, crossed-out one
+      reduced: (L[1].match(/(?:DKK|kr\.?)\s?[\d.,]+|[\d.,]+\s?(?:kr|DKK)/gi) || []).length > 1,
+      description: desc.join('\n').replace(/\s*(See less|Se mindre)$/, ''), location: lm[2] || (end > -1 ? L[end].split(' · ')[0] : ''), listed: lm[1] || '',
+      seller: si > -1 ? { name: L[si + 1], joined: ((L.slice(si).join(' ').match(/(?:Joined Facebook in|Blev medlem af Facebook i|Medlem af Facebook siden) (\d{4})/) || [])[1]) || '', image: av && av.getAttribute('xlink:href') } : null,
+      images,
+    };
+    location.href = target + '#add=' + encodeURIComponent(JSON.stringify(p));
+  }, 700);
+}
+// Encoded, so the line breaks survive (a URL drops raw newlines).
+$('#bm').href = 'javascript:' + encodeURIComponent('(' + grab.toString() + ')(' + JSON.stringify(`${location.origin}/varer?key=${KEY}`) + ')');
+$('#bm').onclick = e => { e.preventDefault(); toast('Træk knappen op i bogmærkelinjen i stedet for at klikke på den.', false); };
+
+// Arriving from the bookmark: add the listing, then clear the hash so a reload does not add it twice.
+(async () => {
+  if (location.hash.startsWith('#add=')) {
+    const body = decodeURIComponent(location.hash.slice(5));
+    history.replaceState(null, '', location.pathname + location.search);
+    toast('Henter annoncen og billederne…', true);
+    const r = await fetch(`/api/host/add?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).then(async r => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }));
+    toast(r.ok ? `Tilføjet: ${r.message}` : r.error, r.ok);
+  }
+  load();
+})();
+</script>
+</body>
+</html>

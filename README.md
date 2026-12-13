@@ -1,0 +1,81 @@
+# Hammerslag
+
+A price-guessing game for a julefrokost (Danish Christmas party). The big screen shows a real Facebook Marketplace listing with its price hidden. Everyone bids on their phone, then the price is revealed and the closest bids score.
+
+It has no dependencies and no build step: one Node server, plain HTML pages, and live updates over server-sent events.
+
+## Start it
+
+```bash
+node server.js
+```
+
+It listens on port 3000; set `PORT` to change that (`PORT=3123 node server.js`). The server prints two addresses:
+
+- **Big screen:** `http://localhost:PORT/host?key=...`. Open this on the computer connected to the TV.
+- **Players:** `http://<your LAN IP>:PORT/`. The big screen also shows this as a QR code.
+
+Phones must be on the same network as the computer. The first start creates a `quiz/` folder with an empty item list, so add listings before you play (see [Items](#items)).
+
+## The pages
+
+| Page | Address | Who uses it |
+|---|---|---|
+| Big screen | `/host?key=KEY` | The host, on the TV. Space, Enter or the right arrow moves the game on. Left and right step through photos. Click a player for their profile, where you can remove their photo or remove the player. |
+| Phone | `/` | Players. They join with a name, pick an avatar or take a photo, then bid with a number keypad. It can be added to the home screen. |
+| Items | `/varer?key=KEY` | The host. Add listings, drag to reorder, shuffle, remove items not yet shown, and set the time per item. |
+
+The host key is created on first start and kept in `quiz/.hostkey`. Without the key, the host pages and host API refuse.
+
+## How a round works
+
+1. The host starts the item. The round runs for the set time, 2 minutes by default.
+2. Players bid. A bid can be changed for 10 seconds after placing it.
+3. When everyone has bid, the price shows 5 seconds after the last bid. Otherwise it shows when time runs out, or when the host moves on.
+4. After the last item, the big screen shows the podium.
+
+While waiting, players can play a mini game: slam the hammer while the needle is in the gold band. Each hit narrows the band and speeds up the needle. The streak and the record start over every 5 items. The big screen shows who holds the record. The mini game never affects the score.
+
+## Scoring
+
+| Part | Points |
+|---|---|
+| Closeness | Up to 1000, falling steeply: 10% off gives 810, 25% off 563, 50% off 250, 100% or more off 0 |
+| Closest bid | +250 for the closest bid, and for every bid within 5% of the price |
+| Speed | Up to +100, in proportion to the time left when the bid was placed. Only bids that already score closeness points get it, and a changed bid counts from when it was changed. |
+
+The logic is in `score()` and `timeBonus()` in `server.js`. Run `node server.js --test` to check the scoring and price masking.
+
+## Items
+
+Each item is a Facebook Marketplace listing: title, price, photos, description, details and seller. Sellers often write the price in the description. The server hides it there until the reveal, including near amounts and shorthand like "40k" or "1,4 mio".
+
+To add a listing:
+
+1. Open the Items page and drag the **Tilføj til quiz** button to Chrome's bookmarks bar.
+2. Open a Marketplace listing in Chrome while logged in to Facebook.
+3. Click the bookmark. The listing goes back to the Items page, and the server downloads its photos into `quiz/`.
+
+The server only downloads photos from Facebook's image hosts (`fbcdn.net`). Items already shown in a running game cannot be moved or removed.
+
+`import.js` holds the import code the server uses. Run on its own (`node import.js`), it listens on `127.0.0.1:3999` for the same listing data.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `server.js` | Game state, scoring, the API and the static file server |
+| `import.js` | Turns a scraped listing into an item and downloads its photos |
+| `public/host.html`, `player.html`, `varer.html` | The three pages |
+| `public/shared.js`, `base.css` | Shared helpers, avatars, colours and type |
+| `public/icons.js` | Animated icons, with shapes and motion from Animate UI (Lucide geometry) |
+| `public/vendor/` | Bottom drawer, animated numbers and the keep-awake script |
+| `public/manifest.webmanifest`, `sw.js`, `icon-*.png` | Home screen app setup |
+| `icons/` | Source for the custom hammer icon |
+| `quiz/` | Not in git. Items, photos, host key and settings. |
+
+## Notes
+
+- Player photos are held in memory only and disappear when the server stops. So do players and scores: a restart starts a new game.
+- On phones, the screen is kept awake: through the Wake Lock API where available, otherwise with a tiny looping silent video, because Wake Lock needs https and players join over plain http.
+- The font is Open Runde.

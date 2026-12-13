@@ -1,0 +1,86 @@
+/* Shared tokens for host and phone. Baseline: YADL DESIGN.md (dark set: tonal layers, never pure black). */
+@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Semibold.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+
+/* Open Runde has no tnum feature, so digits come from a tabular copy (same outlines, equal widths, centred).
+   Declared after the full faces: for overlapping unicode-range the last face wins. */
+@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Regular-tnum.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Medium-tnum.woff2) format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Semibold-tnum.woff2) format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0030-0039; }
+
+:root {
+  color-scheme: dark;
+  --canvas: #111214; --surface: #1a1b1e; --raised: #232428; --sunken: #0c0d0e;
+  --line: rgb(255 255 255 / .08); --line-2: rgb(255 255 255 / .14);
+  --text: #f2f2f3; --text-2: #a3a3ab; --text-3: #6c6c74;
+  --gold: #ffc53d; --gold-ink: #2a1d00;      /* the one accent: leader, closest bid, winner */
+  --success: #3dd68c; --warning: #ffb224; --danger: #ff6369;
+  --focus: #70b8ff;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --r-detail: 6px; --r-card: 8px; --r-control: 10px; --r-panel: 14px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--canvas); color: var(--text);
+  font: 400 16px/1.5 'Open Runde', -apple-system, 'SF Pro Text', Inter, 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+}
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+p { text-wrap: pretty; }
+img { display: block; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+/* A game, not a document: fast repeated taps must never select text. Only the listing description and inputs stay selectable. */
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+input, textarea, .desc { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ic { width: 1.2cap; height: 1.2cap; flex: none; overflow: visible; }
+
+/* Primary action: light fill on dark (YADL: dark fill on light). */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 0 24px; border-radius: 999px;
+  background: var(--text); color: var(--canvas); font-weight: 600; font-size: 17px; white-space: nowrap;
+  transition: transform 150ms var(--ease), opacity 150ms var(--ease), background-color 150ms var(--ease);
+}
+.btn:active { transform: scale(0.98); }
+/* Icons look off-centre with even padding: the icon side gets 4px less. */
+.btn:has(> .ic:first-child) { padding-left: 20px; }
+.btn:has(> .ic:last-child) { padding-right: 20px; }
+.btn[hidden] { display: none; }
+.btn:disabled { background: var(--raised); color: var(--text-3); cursor: default; transform: none; }
+.btn.ghost { background: var(--raised); color: var(--text); }
+@media (hover: hover) and (pointer: fine) { .btn:not(:disabled):hover { transform: scale(1.01); } }
+
+/* Letter avatar on a stable hue from the name (YADL dark formula). */
+.av {
+  --h: 200; position: relative; flex: none; display: grid; place-items: center; aspect-ratio: 1;
+  width: var(--s, 40px); height: var(--s, 40px); border-radius: 50%;
+  background: hsl(var(--h) 25% 24%); color: hsl(var(--h) 60% 78%);
+  font-weight: 600; font-size: calc(var(--s, 40px) * .42); line-height: 1; letter-spacing: 0;
+}
+/* Status marks: tick = has bid, dashed = still expected. */
+.av.wait { outline: 1.5px dashed var(--text-3); outline-offset: 2px; }
+.av > svg, .av > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; clip-path: circle(50%); }
+/* Drawn faces: parts the pick screen moves (head tilt, eyes that follow the finger, blink, "oh" mouth). */
+.av .hd { transform-origin: 32px 48px; transition: transform 420ms var(--ease); }
+.av .ey { transition: transform 160ms var(--ease); }
+.av .ey circle { transform-box: fill-box; transform-origin: center; transition: transform 90ms var(--ease); }
+.av .oh { opacity: 0; }
+.av.blink .ey circle { transform: scaleY(.12); }
+.av.ooh .mo { opacity: 0; } .av.ooh .oh { opacity: 1; }
+.av.wait > span, .av.wait > svg, .av.wait > img { opacity: .5; }
+.av .tick {
+  position: absolute; right: -4px; bottom: -4px; width: 45%; height: 45%; min-width: 15px; min-height: 15px;
+  border-radius: 50%; background: var(--success); color: var(--canvas); display: grid; place-items: center;
+  box-shadow: 0 0 0 2px var(--ring, var(--canvas));
+}
+.av .tick .ic { width: 62%; height: 62%; stroke-width: 3.5; }
+.av.lead { box-shadow: 0 0 0 2px var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}

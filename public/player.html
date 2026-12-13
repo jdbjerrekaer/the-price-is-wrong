@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Hvad koster den?</title>
+<meta name="theme-color" content="#111214">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hvad koster den?">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/OpenRunde-Semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css">
+<script src="/icons.js"></script>
+<script src="/shared.js"></script>
+<script src="/vendor/rounded-drawer.js"></script>
+<script src="/vendor/keep-awake.js"></script>
+<script type="module" src="/vendor/number-flow/index.js"></script>
+<style>
+  html, body { height: 100%; overscroll-behavior: none; }
+  body { overflow: hidden; }
+  main { height: 100dvh; display: grid; }
+  .pad { padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px); }
+  .screen { min-height: 0; display: flex; flex-direction: column; }
+  .screen.pad { overflow-y: auto; overscroll-behavior: contain; } /* body is overflow:hidden, so short phones (Android) need the screen itself to scroll */
+  .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; font-weight: 500; }
+  .eyebrow .ic { color: var(--text-3); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  ::view-transition-old(root) { animation: 160ms var(--ease) both out; }
+  ::view-transition-new(root) { animation: 260ms var(--ease) both in; }
+  @keyframes out { to { opacity: 0; transform: scale(.98); } }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+
+  /* Join */
+  .join h1 { font-size: 40px; letter-spacing: -0.035em; margin: 40px 0 8px; }
+  .join p { color: var(--text-2); }
+  .field { position: relative; margin-top: 28px; }
+  .field input { width: 100%; height: 60px; padding: 0 64px 0 18px; border-radius: var(--r-panel); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font-family: inherit; font-size: 20px; font-weight: 500; outline: none; transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+  .field input::placeholder { color: var(--text-3); }
+  .field input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+  .field .count { position: absolute; right: 16px; top: 50%; translate: 0 -50%; color: var(--text-3); font-size: 13px; pointer-events: none; }
+  .err { min-height: 22px; margin-top: 8px; color: var(--danger); font-size: 14px; }
+  .join .btn { width: 100%; margin-top: auto; }
+  .join .btn .ic { width: 20px; height: 20px; }
+
+  /* Pick a picture: a big preview of the choice, the drawn set, and a photo option. */
+  .pick { align-items: center; text-align: center; gap: 22px; }
+  .pick h1 { font-size: 30px; }
+  .pick .preview { position: relative; }
+  .pick .preview .av { box-shadow: 0 0 0 4px var(--canvas), 0 0 0 6px var(--gold); }
+  .avgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; width: 100%; max-width: 340px; }
+  .pick .preview { touch-action: manipulation; cursor: pointer; }
+  .pick .preview.boing > .av { animation: boing 520ms var(--ease); }
+  @keyframes boing { 0% { transform: scale(1); } 22% { transform: scale(1.1, .9); } 48% { transform: scale(.95, 1.06) translateY(-6px); } 72% { transform: scale(1.02, .98); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .pick .preview.boing > .av { animation: none; } }
+  .avopt { aspect-ratio: 1; padding: 0; border-radius: 50%; display: grid; transition: transform 140ms var(--ease), box-shadow 160ms var(--ease); }
+  .avopt .av { width: 100%; height: 100%; }
+  .avopt:active { transform: scale(0.94); }
+  .avopt[aria-checked="true"] { box-shadow: 0 0 0 3px var(--canvas), 0 0 0 5px var(--gold); }
+  .pick .photo-btn { width: 100%; max-width: 340px; }
+  .pick .note { font-size: 13px; color: var(--text-3); max-width: 300px; }
+  .pick .go { width: 100%; margin-top: auto; }
+  /* Waiting: "Stop prisen" mini game. A price runs up; stop it on the target. */
+  .wait { align-items: center; text-align: center; }
+  .wait .me { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 15px; }
+  .wait .me b { color: var(--text); font-weight: 600; }
+  .wait .eyebrow { justify-content: center; }
+  .wait .eyebrow b { color: var(--text); font-weight: 600; }
+  .game { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 26px; text-align: left; touch-action: manipulation; }
+  .g-head { display: flex; justify-content: space-between; align-items: flex-end; }
+  .g-head span { font-size: 13px; color: var(--text-3); }
+  .g-head b { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; color: var(--text); }
+  .g-head .streak b { color: var(--gold); }
+  .g-head .rec { text-align: right; }
+  .g-head .rec b { color: var(--text-2); font-size: 20px; }
+  /* The meter: a needle swings over 0-1 000 kr.; the gold band is the right price. */
+  .meter { position: relative; height: 76px; }
+  .meter .trk { position: absolute; inset: 0; border-radius: var(--r-panel); background: var(--surface); overflow: hidden; }
+  .meter .zone { position: absolute; top: 0; bottom: 0; left: var(--z0); width: var(--zw); background: color-mix(in srgb, var(--gold) 24%, transparent); box-shadow: inset 2px 0 var(--gold), inset -2px 0 var(--gold); transition: left 450ms var(--ease), width 450ms var(--ease); }
+  .meter .needle { position: absolute; top: -10px; bottom: -10px; left: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); will-change: transform; }
+  .meter .needle i { position: absolute; top: calc(100% + 8px); left: 2px; font: 600 13px/1 inherit; font-style: normal; color: var(--text-2); white-space: nowrap; }
+  .meter .stamp { position: absolute; left: 50%; top: 50%; padding: 6px 16px; border-radius: var(--r-control); background: var(--gold); color: var(--gold-ink); font-size: 26px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1.6); pointer-events: none; }
+  .game.hit .stamp { animation: stamp 260ms var(--ease) both; }
+  @keyframes stamp { to { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } }
+  .game.hit .meter, .game.miss .meter { animation: thud 260ms var(--ease); }
+  @keyframes thud { 30% { transform: translateY(5px); } 60% { transform: translateY(-2px); } }
+  .slam { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text-2); font-size: 15px; font-weight: 500; }
+  .slam .ic { width: 84px; height: 84px; color: var(--text); stroke-width: 1.6; transform-origin: 20% 80%; }
+  .game.hit .slam .ic, .game.miss .slam .ic { animation: slam 340ms var(--ease-io); }
+  .game.hit .slam .ic { color: var(--gold); }
+  @keyframes slam { 35% { transform: rotate(-28deg); } 60% { transform: rotate(14deg); } 100% { transform: rotate(0); } }
+  .verdict { min-height: 52px; margin-top: 18px; text-align: center; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .verdict small { display: block; color: var(--text-3); font-size: 14px; font-weight: 500; letter-spacing: 0; }
+  .verdict span { display: inline-block; animation: in 220ms var(--ease) both; }
+  .install { margin-top: auto; padding: 12px 14px; border-radius: var(--r-panel); background: var(--surface); color: var(--text-2); font-size: 13px; text-align: left; display: flex; gap: 10px; align-items: flex-start; }
+  .install b { color: var(--text); font-weight: 600; }
+
+  /* Bid: listing photos on top, bid sheet below (live-auction pattern) */
+  .bid { display: grid; grid-template-rows: minmax(120px, 1fr) auto; height: 100dvh; }
+  .photos { position: relative; min-height: 0; background: var(--sunken); }
+  .track { height: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .track::-webkit-scrollbar { display: none; }
+  @media (pointer: fine) { .track { cursor: grab; } }
+  .track.dragging { scroll-snap-type: none; cursor: grabbing; }
+  .track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; scroll-snap-stop: always; }
+  .photos .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 12px) 16px 28px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(rgb(0 0 0 / .55), transparent); pointer-events: none; }
+  .pnav { position: absolute; top: 50%; translate: 0 -50%; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgb(17 18 20 / .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--text); transition: opacity 200ms var(--ease), transform 120ms var(--ease); }
+  .pnav .ic { width: 20px; height: 20px; }
+  .pnav.prev { left: 10px; } .pnav.next { right: 10px; }
+  .pnav:active { transform: scale(0.94); }
+  .pnav:disabled { opacity: 0; pointer-events: none; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; background: rgb(17 18 20 / .7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 13px; font-weight: 500; color: var(--text); }
+  .sheet { position: relative; margin-top: -18px; border-radius: 22px 22px 0 0; background: var(--canvas); padding: 18px 16px calc(env(safe-area-inset-bottom) + 12px); box-shadow: 0 -1px 0 var(--line); }
+  .head { display: flex; align-items: flex-start; gap: 12px; }
+  .head .ttl { flex: 1; min-width: 0; }
+  .head .where { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--text-2); font-size: 14px; font-weight: 500; }
+  .head .where .ic { color: var(--gold); }
+  .head h2 { font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raised); font-size: 14px; font-weight: 500; transition: transform 150ms var(--ease); }
+  .more:active { transform: scale(.98); }
+  .amount { display: flex; align-items: center; justify-content: center; gap: 6px; height: 64px; margin: 10px 0 8px; font-weight: 600; letter-spacing: -0.035em; }
+  .amount #amt { font-size: var(--fs, 52px); line-height: 1; transition: font-size 150ms var(--ease); }
+  .amount #amt.empty { color: var(--text-3); }
+  .amount #amt::part(suffix) { font-size: 20px; color: var(--text-2); font-weight: 500; letter-spacing: 0; }
+  .amount.shake { animation: shake 320ms var(--ease); }
+  @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .keys button { height: clamp(46px, 7dvh, 58px); border-radius: var(--r-panel); background: var(--surface); font-size: 24px; font-weight: 500; display: grid; place-items: center; transition: background-color 100ms var(--ease), transform 100ms var(--ease); }
+  .keys button:active { background: var(--raised); transform: scale(.98); }
+  .keys .alt { background: transparent; color: var(--text-2); font-size: 18px; }
+  .keys .alt .ic { width: 24px; height: 24px; }
+  /* iOS-style key preview: the pressed key grows into a balloon above the finger. Enter 140ms, exit faster. */
+  .keypop { position: fixed; z-index: 30; pointer-events: none; display: grid; place-items: center; width: 76px; height: 92px; border-radius: 16px; background: var(--raised); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / .5), inset 0 0 0 1px var(--line-2); font-size: 44px; font-weight: 600; opacity: 0; transform: translateY(10px) scale(.7); filter: blur(4px); transform-origin: 50% 100%; transition: opacity 90ms var(--ease), transform 90ms var(--ease), filter 90ms var(--ease); }
+  .keypop.on { opacity: 1; transform: none; filter: none; transition-duration: 140ms; }
+  .keypop.small { font-size: 30px; letter-spacing: -0.02em; }
+  .dock { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .dock .btn { flex: 1; min-height: 56px; }
+  .dock .btn .ic { width: 20px; height: 20px; }
+  .ring { position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
+  .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; }
+  .ring .trk { stroke: var(--raised); }
+  .ring .arc { stroke: var(--text); stroke-linecap: round; transition: stroke 300ms var(--ease); }
+  .ring b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ring.long b { font-size: 14px; letter-spacing: -0.02em; } /* m:ss fits inside the ring */
+  /* Easter egg: the timer ring answers back when poked. */
+  .ring { cursor: pointer; touch-action: manipulation; }
+  .ring.poke { animation: poke 420ms var(--ease); }
+  .ring.poke svg { animation: spin 520ms var(--ease-io); }
+  @keyframes poke { 25% { transform: scale(0.86) rotate(-6deg); } 60% { transform: scale(1.08) rotate(4deg); } }
+  @keyframes spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+  .talk { position: fixed; z-index: 5; max-width: 220px; padding: 8px 12px; border-radius: 12px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.3; pointer-events: none; opacity: 0; transform: translateY(6px) scale(0.92); filter: blur(3px); transform-origin: 20px 100%; transition: opacity 160ms var(--ease), transform 200ms var(--ease), filter 160ms var(--ease); }
+  .talk.on { opacity: 1; transform: none; filter: none; }
+  .ring.warn .arc { stroke: var(--warning); } .ring.warn b { color: var(--warning); }
+  .ring.hot .arc { stroke: var(--danger); } .ring.hot b { color: var(--danger); }
+
+  /* Details sheet: drags down to close, like a native sheet. Its shape and position come from vendor/rounded-drawer.js:
+     on iPhone Safari it reaches under the toolbar and its bottom corners follow the screen's; elsewhere it floats 8px in. */
+  .scrim { position: absolute; top: 0; left: 0; right: 0; height: var(--rd-screen-bottom, 100dvh); background: rgb(0 0 0 / .55); opacity: 0; transition: opacity 260ms var(--ease); z-index: 10; }
+  .scrim.on { opacity: 1; }
+  .details { position: absolute; left: 8px; right: 8px; top: calc(var(--rd-screen-bottom, 100dvh) - 8px); max-height: calc(var(--rd-screen-bottom, 100dvh) - env(safe-area-inset-top) - 64px); display: flex; flex-direction: column; background: var(--surface); z-index: 11; transform: translateY(8px); transition: transform 420ms var(--ease-drawer); touch-action: none; }
+  .details.on { transform: translateY(-100%); }
+  .details[hidden] { display: none; }
+  .details .grab { flex: none; padding: 10px 0 6px; display: grid; place-items: center; cursor: grab; }
+  .details .grab i { width: 38px; height: 5px; border-radius: 3px; background: var(--line-2); }
+  .details .body { overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px max(calc(env(safe-area-inset-bottom) + 16px), calc(var(--rd-screen-bottom, 100dvh) - var(--rd-visible-bottom, 100dvh) + 12px)); touch-action: pan-y; }
+  .details h3 { font-size: 22px; margin-bottom: 8px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; color: var(--text-2); font-size: 14px; }
+  .meta .ic { color: var(--text-3); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .facts span { padding: 5px 11px; border-radius: 999px; background: var(--raised); font-size: 13px; font-weight: 500; }
+  .details .desc { margin-top: 18px; white-space: pre-line; color: var(--text-2); font-size: 15px; line-height: 1.55; }
+  .seller { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+  .seller img { width: 64px; height: 64px; flex: none; border-radius: 50%; object-fit: cover; outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; }
+  .seller b { display: block; color: var(--text); font-weight: 600; font-size: 15px; }
+
+  /* Placed: the bid is a status line; the rest of the wait is the mini game */
+  .placed { align-items: center; text-align: center; }
+  .placed .mine { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text-2); }
+  .placed .mine b { color: var(--text); font-weight: 600; }
+  .placed .badge { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--success) 16%, var(--surface)); color: var(--success); }
+  .placed .badge .ic { width: 16px; height: 16px; stroke-width: 2.75; }
+  .placed .change { margin-left: 4px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+  .placed .change:active { transform: scale(0.96); }
+  .placed .change small { color: var(--text-3); font-size: 14px; font-weight: 500; }
+  .placed .seeit { align-self: center; margin-top: 12px; }
+  .placed .change.gone { opacity: 0; transform: scale(0.9); pointer-events: none; }
+  .others { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .more-n { height: 40px; min-width: 40px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: var(--raised); color: var(--text-2); font-size: 14px; font-weight: 600; }
+  .face { padding: 0; border-radius: 50%; display: grid; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 140ms var(--ease); }
+  .face:active { transform: scale(0.92); }
+  .face.boing .av { animation: boing 520ms var(--ease); }
+  .face.poked .av { animation: poke 420ms var(--ease); }
+  .talk.top { z-index: 21; max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 14px; border-radius: 999px; box-shadow: 0 6px 20px rgb(0 0 0 / .4); transform-origin: 50% 0; transform: translateY(-8px) scale(0.92); }
+  .talk.top.on { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .face.boing .av, .face.poked .av { animation: none; } }
+  .others + p { margin-top: 12px; color: var(--text-2); font-size: 14px; }
+
+  /* Result: the sold photo with the price stamped on it, one verdict with the points, where every bid landed, then the standings slice */
+  .res { overflow-y: auto; }
+  .res .hero { position: relative; flex: none; height: max(220px, 36dvh); background: var(--sunken); overflow: hidden; }
+  .res .hero img { width: 100%; height: 100%; object-fit: cover; animation: heroIn 1200ms var(--ease) both; }
+  @keyframes heroIn { from { transform: scale(1.08); filter: blur(6px); } }
+  .res .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 13 14 / .3), transparent 22%, transparent 34%, rgb(12 13 14 / .7) 62%, rgb(12 13 14 / .94)); }
+  .res .sold { position: absolute; left: 20px; right: 20px; bottom: 36px; z-index: 1; }
+  .res .sold .lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: rgb(255 255 255 / .82); }
+  .res .sold .lbl .ic { color: var(--gold); width: 18px; height: 18px; }
+  .res .price { font-size: 46px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.05; }
+  .res .price #price::part(suffix) { font-size: 19px; color: rgb(255 255 255 / .7); font-weight: 500; letter-spacing: 0; }
+  .res .title { color: rgb(255 255 255 / .7); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rsheet { position: relative; flex: 1; display: flex; flex-direction: column; margin-top: -18px; border-radius: 22px 22px 0 0; background: var(--canvas); padding: 22px 20px calc(env(safe-area-inset-bottom) + 18px); }
+  .out { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .out h1 { font-size: 27px; letter-spacing: -0.025em; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .out h1.gold { color: var(--gold); }
+  .out h1 .ic { width: 24px; height: 24px; flex: none; }
+  .out h1 .tag-ic { display: inline-flex; }
+  .out .pts { flex: none; color: var(--success); font-size: 27px; font-weight: 600; letter-spacing: -0.03em; display: flex; align-items: baseline; gap: 5px; }
+  .out .pts small { font-size: 15px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
+  .out .pts.zero { color: var(--text-3); }
+  .rsheet .sub { color: var(--text-2); font-size: 15px; margin-top: 2px; text-wrap: balance; }
+  /* Price line: the price in the middle, too low to the left, too high to the right (log scale, so a wild guess stays on screen) */
+  .line { position: relative; height: 104px; margin: 28px 4px 6px; }
+  .line .zone { position: absolute; top: 0; height: 80px; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--gold) 10%, transparent); animation: zoneIn 500ms var(--ease) 700ms both; } /* the ±5 % "Ramt plet" zone (HIT_RANGE in server.js) */
+  .line .axis { position: absolute; left: 0; right: 0; top: 78px; height: 2px; border-radius: 1px; background: var(--line-2); }
+  .line .mark { position: absolute; left: 50%; top: 0; height: 80px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--gold); transform-origin: bottom; animation: markIn 500ms var(--ease) 700ms both; }
+  @keyframes markIn { from { transform: scaleY(0); } }
+  @keyframes zoneIn { from { opacity: 0; } }
+  .line .tk { position: absolute; left: var(--x); top: 74px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; background: var(--text-3); animation: dotIn 400ms var(--ease) both; animation-delay: calc(1000ms + var(--i) * 70ms); }
+  .line .ends { position: absolute; left: 0; right: 0; top: 88px; display: grid; grid-template-columns: 1fr auto 1fr; font-size: 12px; font-weight: 500; color: var(--text-3); }
+  .line .ends b { font-weight: 600; color: var(--gold); }
+  .line .ends span:last-child { text-align: right; }
+  .dot { position: absolute; left: var(--x); top: calc(60px - var(--y) * 26px); translate: -50% -50%; animation: dotIn 560ms var(--ease) both; animation-delay: calc(1000ms + var(--i) * 70ms); }
+  .dot .av { box-shadow: 0 0 0 2px var(--canvas); }
+  .dot.me { z-index: 2; }
+  .dot.me .av { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text); }
+  .dot.best .av { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--gold); }
+  @keyframes dotIn { from { opacity: 0; transform: translateY(-14px) scale(.9); filter: blur(4px); } }
+  .stand { margin-top: 22px; }
+  .stand .after { color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .stand h2 { font-size: 21px; letter-spacing: -0.02em; margin-bottom: 10px; overflow-wrap: anywhere; }
+  .stand h2 em { font-style: normal; color: var(--gold); }
+  .ladder { display: grid; gap: 2px; }
+  .lrow { display: grid; grid-template-columns: 22px auto 1fr auto; align-items: center; gap: 12px; padding: 9px 14px; border-radius: var(--r-panel); color: var(--text-2); }
+  .lrow .rk { font-weight: 600; font-size: 15px; color: var(--text-3); text-align: center; }
+  .lrow .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lrow .sc { font-weight: 600; color: var(--text); }
+  .lrow.me { background: var(--surface); color: var(--text); padding-block: 12px; }
+  .lrow.me .rk { color: var(--text); }
+  .lrow.me .nm { font-weight: 600; }
+  .lrow .mv { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--success); }
+  .lrow .mv.down { color: var(--text-3); }
+  .look { margin-top: auto; padding-top: 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+  /* Final */
+  .fin { justify-content: center; align-items: center; text-align: center; }
+  .fin .place { font-size: 120px; font-weight: 600; letter-spacing: -0.06em; line-height: 1; }
+  .fin .place .stop { color: var(--gold); }
+  .fin.win .place { color: var(--gold); }
+  .fin .popper .ic { width: 56px; height: 56px; color: var(--gold); margin-bottom: 8px; }
+  .fin h1 { font-size: 28px; margin: 10px 0 6px; }
+  .fin p { color: var(--text-2); }
+
+  .offline { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; z-index: 20; translate: -50% 0; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 500; box-shadow: 0 6px 20px rgb(0 0 0 / .4); transition: transform 220ms var(--ease), opacity 220ms var(--ease); }
+  .offline .ic { color: var(--warning); }
+  .offline[hidden] { display: inline-flex; opacity: 0; transform: translateY(-12px); pointer-events: none; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="offline" id="offline" role="status" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="details" id="details" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
+  <div class="grab" aria-hidden="true"><i></i></div>
+  <div class="body" id="dbody"></div>
+</aside>
+<script>
+let S = null, me = JSON.parse(localStorage.getItem('quizMe') || 'null'), shownKey = '', deadline = 0, tickTimer = null, bid = '';
+// Haptics: one small vocabulary, only where a touch means something (a key, a bid landing, a hit, the clock running out).
+// Android Chrome has navigator.vibrate. iOS Safari has none on purpose; toggling a hidden <input type=checkbox switch>
+// gives one system tick there, and only inside a tap. Progressive enhancement: nothing depends on it.
+const HAPTIC = { tick: 8, select: 10, tap: 14, thud: 32, success: [18, 60, 28], warn: [12, 40, 12], error: [30, 50, 30, 50, 30], win: [30, 60, 30, 60, 70] };
+let iosSwitch;
+function buzz(p) {
+  const v = HAPTIC[p] ?? p;
+  if (navigator.vibrate) return navigator.vibrate(v);
+  if (!iosSwitch) {
+    iosSwitch = document.createElement('label'); iosSwitch.ariaHidden = 'true';
+    iosSwitch.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';
+    iosSwitch.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+    document.body.append(iosSwitch);
+  }
+  // The first tick must run inside the tap itself; a setTimeout (even 0 ms) is outside it and iOS stays silent.
+  iosSwitch.click();
+  const n = Math.min(Array.isArray(v) ? Math.ceil(v.length / 2) : 1, 3);
+  for (let k = 1; k < n; k++) setTimeout(() => iosSwitch.click(), k * 110);
+}
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+$('#offline').innerHTML = `${icon('wifi-off')}Forbinder igen…`;
+
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return [r.ok, await r.json().catch(() => ({})), r.status];
+}
+
+// ---------- Join ----------
+function joinView() {
+  return `<form class="screen join pad" id="joinForm" novalidate>
+    <div class="eyebrow chrome">${icon('hammer')} Julefrokost · Hvad koster den?</div>
+    <h1>Hvad hedder du?</h1>
+    <p>Dit navn står på storskærmen, så de andre kan se, hvem der byder.</p>
+    <div class="field">
+      <label for="name" class="sr">Dit navn</label>
+      <input id="name" name="name" maxlength="20" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Fornavn" required>
+      <span class="count chrome" id="ncount">0/20</span>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn" data-anim><span>Deltag</span>${icon('arrow-right')}</button>
+  </form>`;
+}
+function joinMount() {
+  const f = $('#joinForm'), input = $('#name');
+  input.oninput = () => { $('#ncount').textContent = `${input.value.length}/20`; $('#err').textContent = ''; };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) { $('#err').textContent = 'Skriv dit navn først.'; input.focus(); return; }
+    playIcon(f.querySelector('.btn'));
+    const [ok, res] = await post('/api/join', { name });
+    if (!ok) { $('#err').textContent = res.error || 'Det gik ikke. Prøv igen.'; return; }
+    me = res; localStorage.setItem('quizMe', JSON.stringify(me)); buzz('success');
+    // The last broadcast predates this join; add me so render() doesn't take me for a stale player.
+    if (!S.players.some(p => p.pid === me.pid)) S.players.push({ pid: me.pid, name: me.name, score: 0 });
+    render(true);
+  };
+}
+
+const mePlayer = () => S.players.find(p => p.pid === me.pid) || me;
+// ---------- Pick a picture ----------
+let pickAv = null; // 'd:3' or 'p:<v>' once a photo is uploaded
+function pickView() {
+  pickAv ||= `d:${hue(me.name) % PROPS.length}`;
+  return `<section class="screen pick pad">
+    <div class="preview" id="pv">${avatar({ ...me, av: pickAv }, { size: 112 })}</div>
+    <h1>Vælg dit billede</h1>
+    <div class="avgrid chrome" role="radiogroup" aria-label="Tegnede billeder">${PROPS.map((p, i) =>
+      `<button type="button" class="avopt" role="radio" aria-checked="${pickAv === 'd:' + i}" aria-label="${p[0]}" data-av="d:${i}">${avatar({ ...me, av: 'd:' + i }, { size: 64 })}</button>`).join('')}</div>
+    <label class="btn ghost photo-btn chrome"><input type="file" accept="image/*" id="photo" class="sr"><span id="photoLbl">Brug et foto i stedet</span></label>
+    <p class="note">Fotoet bliver gjort lille på din telefon og slettes, når spillet slutter.</p>
+    <div class="err" id="perr" role="alert"></div>
+    <button class="btn go" id="pickGo" type="button"><span>Fortsæt</span>${icon('arrow-right')}</button>
+  </section>`;
+}
+// Square-crop and shrink to 256 px, then re-encode as JPEG: drops location data and anything else hidden in the file.
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height);
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+  c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 256, 256);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+}
+function pickMount() {
+  const show = () => {
+    $('#pv').innerHTML = avatar({ ...me, av: pickAv }, { size: 112 });
+    document.querySelectorAll('.avopt').forEach(b => b.setAttribute('aria-checked', b.dataset.av === pickAv));
+  };
+  $('.avgrid').onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; pickAv = b.dataset.av; buzz('select'); show(); boing(); };
+  // The face is alive: eyes and head follow the finger anywhere on the screen, a tap on it makes it hop and say "oh".
+  const pv = $('#pv'), face = () => pv.querySelector('.av');
+  let home;
+  const look = e => {
+    const av = face(), ey = av?.querySelector('.ey'), hd = av?.querySelector('.hd'); if (!ey) return;
+    const r = av.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * .52);
+    const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 90);
+    ey.style.transform = `translate(${dx / d * 2.8 * k}px, ${dy / d * 2.2 * k}px)`;
+    hd.style.transform = `rotate(${Math.max(-9, Math.min(9, dx / 22))}deg) translateY(${Math.max(-1.5, Math.min(1.5, dy / 120))}px)`;
+    clearTimeout(home); home = setTimeout(rest, 1400);
+  };
+  const rest = () => { const av = face(); av?.querySelectorAll('.ey, .hd').forEach(g => g.style.transform = ''); };
+  const blink = () => { const av = face(); if (!av) return; av.classList.add('blink'); setTimeout(() => av.classList.remove('blink'), 130); };
+  function boing() {
+    pv.classList.remove('boing'); void pv.offsetWidth; pv.classList.add('boing');
+    const av = face(); av?.classList.add('ooh'); setTimeout(() => face()?.classList.remove('ooh'), 480);
+  }
+  const screen = $('.pick');
+  screen.addEventListener('pointermove', look); screen.addEventListener('pointerdown', look);
+  pv.onclick = () => { boing(); buzz('tap'); };
+  const blinker = setInterval(() => pv.isConnected ? blink() : clearInterval(blinker), 3200);
+  $('#photo').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    $('#perr').textContent = ''; $('#photoLbl').textContent = 'Gør billedet klar...';
+    try {
+      const blob = await shrinkPhoto(file);
+      const r = await fetch('/api/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Player': me.id }, body: blob });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(res.error);
+      pickAv = res.av; show(); buzz('success');
+      $('#photoLbl').textContent = 'Vælg et andet foto';
+    } catch (err) {
+      $('#perr').textContent = err.message || 'Billedet kunne ikke bruges. Prøv et andet.';
+      $('#photoLbl').textContent = 'Brug et foto i stedet';
+    }
+  };
+  $('#pickGo').onclick = async () => {
+    if (pickAv.startsWith('d:')) { const [ok, res, st] = await post('/api/avatar', { id: me.id, av: pickAv }); if (!ok && st !== 404) { // 404: a server from before avatars; keep letters and go on
+ $('#perr').textContent = res.error || 'Det gik ikke. Prøv igen.'; return; } }
+    localStorage.setItem('quizPicked', me.id);
+    const mine = S.players.find(p => p.pid === me.pid); if (mine) mine.av = pickAv;
+    playIcon($('#pickGo')); render(true);
+  };
+}
+
+// ---------- Waiting ----------
+function waitView() {
+  const hint = !standalone && /iPhone|iPad/.test(navigator.userAgent)
+    ? `<div class="install chrome">${icon('arrow-right')}<span><b>Fuld skærm:</b> tryk Del og vælg Føj til hjemmeskærm.</span></div>` : '';
+  return `<section class="screen wait pad">
+    <div class="me chrome">${avatar(mePlayer(), { size: 32 })}<span>Du er med, <b>${esc(me.name)}</b></span></div>
+    ${gameHtml()}
+    <div class="eyebrow chrome" data-anim id="count">${countHtml()}</div>
+    ${hint}
+  </section>`;
+}
+const gameHtml = () => `<div class="game" id="game">
+      <div class="g-head chrome"><div class="streak"><span>Stribe</span><b id="streak">0</b></div><div class="rec"><span>Rekord</span><b id="rec">${GAME.best}</b></div></div>
+      <div class="meter chrome" id="meter" aria-hidden="true"><div class="trk"><div class="zone"></div></div><div class="needle" id="needle"><i id="ntag">0 kr.</i></div><div class="stamp" id="stamp">Solgt</div></div>
+      <div class="verdict" id="verdict" aria-live="polite"><small>Slå når nålen står i det gyldne felt</small></div>
+      <button type="button" class="slam chrome" id="padBtn">${icon('hammer')}<span>Slå hammeren i bordet</span></button>
+    </div>`;
+const countHtml = () => { const n = S.players.length; return `${icon('users')}<span><b>${n}</b> ${n === 1 ? 'spiller' : 'spillere'} venter på første vare</span>`; };
+
+// Hammerslag: a needle swings over the meter; slam the hammer while it is in the gold band.
+// Every hit narrows the band and speeds the needle up; a miss resets the streak. Warm-up only, not scored.
+const GAME = { raf: 0, ph: 0, p: 0, last: 0, streak: 0, stopped: false, z0: 0, zw: 0, best: 0, block: null };
+const LINES = {
+  hit: ['Solgt!', 'Hammerslag!', 'Solgt til damen i rød!', 'Ingen byder over? Solgt!', 'Solgt, og pakket ind'],
+  spot: ['Ramt plet! Auktionarius græder', 'Den rigtige pris. På øret'],
+  low: ['For billigt! Sælgeren græder', 'Det er jo foræret', 'Fin prutning, men nej'],
+  high: ['Ågerpris!', 'Selv sælgeren griner', 'Du betalte for meget, ven'],
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function newRound() {
+  const g = GAME, m = $('#meter'); if (!m) return;
+  g.zw = Math.max(0.06, 0.24 * 0.85 ** g.streak);
+  g.z0 = Math.random() * (1 - g.zw);
+  m.style.setProperty('--z0', `${g.z0 * 100}%`); m.style.setProperty('--zw', `${g.zw * 100}%`);
+  $('#game').classList.remove('hit', 'miss');
+  g.stopped = false; g.last = performance.now();
+  cancelAnimationFrame(g.raf);
+  const step = t => {
+    const needle = $('#needle'); if (!needle) return;
+    if (!g.stopped) {
+      const period = Math.max(560, 1700 * 0.88 ** g.streak);
+      g.ph += (t - g.last) / period * Math.PI * 2;
+      g.p = (1 - Math.cos(g.ph)) / 2; // eases at both ends like a pendulum
+      needle.style.transform = `translateX(${g.p * $('#meter').clientWidth}px)`;
+      const tag = $('#ntag'); tag.textContent = kr(Math.round(g.p * 100) * 10);
+      tag.style.transform = `translateX(${-g.p * 100}%)`; // stays inside the meter at both ends
+    }
+    g.last = t;
+    g.raf = requestAnimationFrame(step);
+  };
+  g.raf = requestAnimationFrame(step);
+}
+function gameMount() {
+  const slam = e => {
+    e.preventDefault();
+    const g = GAME; if (g.stopped) return;
+    g.stopped = true;
+    const mid = g.z0 + g.zw / 2, inside = Math.abs(g.p - mid) <= g.zw / 2, spot = Math.abs(g.p - mid) <= g.zw * 0.12;
+    g.streak = inside ? g.streak + 1 : 0;
+    if (g.streak > g.best) g.best = g.streak;
+    // The server keeps the record so the big screen can show who holds it.
+    post('/api/tap', { id: me.id, hit: inside, streak: g.streak }).then(([, r]) => { if (r.best != null) { g.best = Math.max(g.best, r.best); const el = $('#rec'); if (el) el.textContent = g.best; } });
+    const game = $('#game'); game.classList.remove('hit', 'miss'); void game.offsetWidth; game.classList.add(inside ? 'hit' : 'miss');
+    $('#stamp').textContent = spot ? 'Ramt plet' : 'Solgt';
+    $('#streak').textContent = g.streak; $('#rec').textContent = g.best;
+    const say = inside ? pick(spot ? LINES.spot : LINES.hit) : pick(g.p < mid ? LINES.low : LINES.high);
+    const sub = inside ? (g.streak > 1 ? `${g.streak} i træk. Feltet bliver mindre` : 'Feltet bliver mindre') : g.best ? `Rekord: ${g.best} i træk` : 'Prøv igen';
+    $('#verdict').innerHTML = `<span>${say}<small>${sub}</small></span>`;
+    buzz(spot ? 'win' : inside ? 'success' : 'thud');
+    setTimeout(() => $('#game') && newRound(), 1150);
+  };
+  // The streak carries over from screen to screen and item to item; it and the record start over every 5 items, as on the server.
+  const block = Math.floor(S.qi / 5);
+  if (block !== GAME.block) { GAME.block = block; GAME.streak = 0; GAME.best = mePlayer().best || 0; }
+  else GAME.best = Math.max(GAME.best, mePlayer().best || 0);
+  $('#streak').textContent = GAME.streak; $('#rec').textContent = GAME.best;
+  // The whole game area is the tap target; the button keeps it reachable by keyboard.
+  $('#game').onpointerdown = e => { if (e.button === 0) slam(e); };
+  $('#padBtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') slam(e); };
+  newRound();
+}
+
+// ---------- Bid ----------
+function bidView() {
+  const q = S.question;
+  return `<section class="screen bid">
+    <div class="photos">
+      <div class="track" id="track">${q.images.map((s, i) => `<img src="${s}" alt="Billede ${i + 1} af ${q.images.length}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('')}</div>
+      <div class="top chrome"><span class="pill">Vare ${S.qi + 1} af ${S.total}</span>${q.images.length > 1 ? `<span class="pill" id="pnum">1 / ${q.images.length}</span>` : ''}</div>
+      ${q.images.length > 1 ? `<button type="button" class="pnav prev" data-step="-1" aria-label="Forrige billede" disabled>${chev(-1)}</button><button type="button" class="pnav next" data-step="1" aria-label="Næste billede">${chev(1)}</button>` : ''}
+    </div>
+    <form class="sheet" id="bidForm">
+      <div class="head"><div class="ttl"><h2>${esc(q.title)}</h2>${q.location ? `<p class="where">${icon('map-pin')}${esc(q.location)}</p>` : ''}</div><button type="button" class="more" id="more">Detaljer</button></div>
+      <div class="amount" id="amount" aria-live="polite"><number-flow id="amt" class="empty" data-kr></number-flow></div>
+      <div class="keys chrome" id="keys">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}
+        <button type="button" class="alt" data-k="000">000</button><button type="button" data-k="0">0</button>
+        <button type="button" class="alt" data-k="del" aria-label="Slet">${backspace}</button>
+      </div>
+      <div class="dock">
+        <button type="button" class="ring" id="ring" role="timer" aria-label="Tid tilbage"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><b></b></button>
+        <button class="btn" id="send" data-anim disabled><span>Byd</span>${icon('hammer')}</button>
+      </div>
+    </form>
+  </section>`;
+}
+// Lucide "delete" glyph: a small control glyph that may stay still (YADL).
+const backspace = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg>';
+function showBid() {
+  const amt = $('#amt'); if (!amt) return;
+  flowSet(amt, +bid || 0);
+  amt.classList.toggle('empty', !bid);
+  amt.style.setProperty('--fs', `${bid.length > 7 ? 38 : bid.length > 5 ? 46 : 52}px`);
+  $('#send').disabled = !bid || +bid <= 0;
+}
+function key(k) {
+  if (k === 'del') bid = bid.slice(0, -1);
+  else if ((bid + k).replace(/^0+/, '').length > 9) { const a = $('#amount'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); buzz('error'); return; }
+  else bid = (bid + k).replace(/^0+/, '');
+  buzz('tick'); showBid();
+}
+function bidMount() {
+  bid = changing ? sessionStorage.getItem('bid' + S.qi) || '' : ''; showBid();
+  $('#keys').onclick = e => { const b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); };
+  // Key preview balloon on press (not for delete, like iOS).
+  const pop = document.querySelector('.keypop') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'keypop', ariaHidden: 'true' }));
+  const hide = () => pop.classList.remove('on');
+  $('#keys').onpointerdown = e => {
+    const b = e.target.closest('[data-k]'); if (!b || b.dataset.k === 'del') return;
+    const r = b.getBoundingClientRect();
+    pop.textContent = b.dataset.k; pop.classList.toggle('small', b.dataset.k.length > 1);
+    pop.style.left = `${r.left + r.width / 2 - 38}px`; pop.style.top = `${r.top - 92 + 14}px`;
+    pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
+  };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('#keys').addEventListener(t, hide));
+  $('#more').onclick = openDetails;
+  $('#ring').onclick = pokeRing;
+  const track = $('#track'), pn = $('#pnum');
+  const n = S.question.images.length, at = () => Math.round(track.scrollLeft / track.clientWidth);
+  if (pn) track.onscroll = () => {
+    const k = at(); pn.textContent = `${k + 1} / ${n}`;
+    $('.pnav.prev').disabled = k === 0; $('.pnav.next').disabled = k === n - 1;
+  };
+  // Arrows for a mouse, and a tap target on touch; swiping still works.
+  document.querySelectorAll('.pnav').forEach(b => b.onclick = () => track.scrollTo({ left: (at() + +b.dataset.step) * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  // Touch swipes natively (the OS's own scroll physics). Mouse and pen get the same feel: drag follows the pointer,
+  // a flick goes one photo on, a slow drag snaps to the nearest, and a drag never opens the details sheet.
+  let drag = null, dragged = false;
+  track.onpointerdown = e => {
+    if (e.pointerType === 'touch' || n < 2) return;
+    drag = { x: e.clientX, left: track.scrollLeft, from: at(), t: e.timeStamp, vx: 0, lx: e.clientX, lt: e.timeStamp };
+    dragged = false; track.setPointerCapture(e.pointerId); track.classList.add('dragging');
+  };
+  track.onpointermove = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) dragged = true;
+    const max = (n - 1) * track.clientWidth, want = drag.left - dx;
+    // rubber band past the first and last photo instead of a hard stop
+    track.scrollLeft = want < 0 ? want / 3 : want > max ? max + (want - max) / 3 : want;
+    if (e.timeStamp > drag.lt) { drag.vx = (e.clientX - drag.lx) / (e.timeStamp - drag.lt); drag.lx = e.clientX; drag.lt = e.timeStamp; }
+  };
+  const drop = () => {
+    if (!drag) return;
+    const moved = track.scrollLeft - drag.left, w = track.clientWidth;
+    let k = Math.abs(drag.vx) > .35 ? drag.from - Math.sign(drag.vx) : Math.round(track.scrollLeft / w);
+    if (Math.abs(moved) < 5) k = drag.from;
+    k = Math.max(0, Math.min(n - 1, k));
+    track.classList.remove('dragging'); drag = null;
+    track.scrollTo({ left: k * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (k !== at()) buzz('tick');
+  };
+  track.onpointerup = drop; track.onpointercancel = drop;
+  track.onclick = () => { if (!dragged) openDetails(); dragged = false; };
+  $('#bidForm').onsubmit = async e => {
+    e.preventDefault();
+    if (!bid) return;
+    const send = $('#send'); send.disabled = true; playIcon(send); buzz('thud');
+    const [ok, res] = await post('/api/guess', { id: me.id, guess: +bid });
+    if (!ok) { send.disabled = false; alertMsg(res.error); return; }
+    sessionStorage.setItem('bid' + S.qi, bid);
+    if (res.changeFor) sessionStorage.setItem('chg' + S.qi, Date.now() + res.changeFor);
+    if (changing) { changing = false; render(true); }
+  };
+}
+function alertMsg(m) { $('#amount').innerHTML = `<span style="font-size:16px;color:var(--danger);letter-spacing:0">${esc(m || 'Det gik ikke. Prøv igen.')}</span>`; setTimeout(() => { $('#amount').innerHTML = '<number-flow id="amt" class="empty" data-kr></number-flow>'; showBid(); }, 1800); }
+addEventListener('keydown', e => { // hardware keyboard, handy on a laptop
+  if (!$('#keys') || $('#details').classList.contains('on')) return;
+  if (/^\d$/.test(e.key)) key(e.key);
+  else if (e.key === 'Backspace') key('del');
+  else if (e.key === 'Enter') $('#bidForm').requestSubmit();
+});
+// Easter egg: poking the timer gets a wobble and an ever more tired reply. It never changes the time.
+const POKES = ['Tik tak', 'Tiden går ikke hurtigere af det', 'Det er altså ikke en knap', 'Okay. Det er en knap', 'Auktionarius kigger på dig', 'Du har fundet uret. Byd nu!'];
+const MORE = ['Tik. Tak. Tik.', 'Stop, det kilder', 'Uret er træt nu', 'Prisen stiger ikke af det', 'Uret har ringet til din mor'];
+let pokes = 0, talkT = 0;
+function pokeRing() {
+  const ring = $('#ring'); pokes++;
+  ring.classList.remove('poke'); void ring.offsetWidth; ring.classList.add('poke');
+  const say = pokes === 10 ? 'Hammerslag! Nej, bare for sjov' : POKES[pokes - 1] || `${pick(MORE)} (${pokes})`;
+  buzz(pokes === 10 ? 'win' : 'tap');
+  const t = document.querySelector('.talk') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'talk', role: 'status' }));
+  t.textContent = say; t.classList.remove('top');
+  const r = ring.getBoundingClientRect();
+  t.style.left = `${r.left}px`; t.style.top = `${r.top - 12}px`; t.style.translate = '0 -100%';
+  t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  clearTimeout(talkT); talkT = setTimeout(() => t.classList.remove('on'), 1800);
+}
+function tick() {
+  const ring = $('#ring'); if (!ring) return;
+  const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
+  // m:ss from a minute up, like the big screen; plain text so a rolling digit never reads as "59 5"
+  ring.querySelector('b').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s;
+  ring.classList.toggle('long', s >= 60);
+  ring.querySelector('.arc').setAttribute('stroke-dashoffset', 100 - left / (S.seconds * 1000) * 100);
+  ring.classList.toggle('warn', s <= 10 && s > 5);
+  if (s <= 5 && s > 0 && s !== ring._s) buzz(s === 1 ? 'warn' : 'tick'); // the last seconds tick in the hand
+  ring._s = s;
+  ring.classList.toggle('hot', s <= 5);
+}
+
+// ---------- Details sheet ----------
+let opener = null;
+function openDetails() {
+  const q = S.question;
+  const meta = [q.location && `${icon('map-pin')}<span>${esc(q.location)}</span>`, q.listed && `<span>Sat til salg ${esc(q.listed)}</span>`].filter(Boolean).join('<span>·</span>');
+  $('#dbody').innerHTML = `<h3 id="dtitle" tabindex="-1">${esc(q.title)}</h3><div class="meta" data-anim>${meta}</div>
+    <div class="facts chrome">${[q.condition, q.reduced && 'Sat ned i pris', ...q.details].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('')}</div>
+    <p class="desc">${esc(q.description)}</p>
+    ${q.seller ? `<div class="seller">${q.seller.image ? `<img src="${q.seller.image}" alt="">` : avatar(q.seller.name, { size: 64 })}<div><span>Sælger</span><b>${esc(q.seller.name)}</b>${q.seller.joined ? `På ${esc(q.seller.site || 'Facebook')} siden ${esc(q.seller.joined)}` : ''}</div></div>` : ''}`;
+  opener = document.activeElement;
+  const d = $('#details'), s = $('#scrim');
+  d.hidden = s.hidden = false; $('#dbody').scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => { d.classList.add('on'); s.classList.add('on'); $('#dtitle').focus({ preventScroll: true }); }));
+}
+function closeDetails() {
+  const d = $('#details'), s = $('#scrim');
+  if (!d.classList.contains('on')) return;
+  d.style.transform = ''; d.classList.remove('on'); s.classList.remove('on');
+  setTimeout(() => { if (!d.classList.contains('on')) d.hidden = s.hidden = true; }, 420);
+  opener?.focus?.({ preventScroll: true });
+}
+RoundedDrawer.mount([$('#details')]);
+$('#scrim').onclick = closeDetails;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDetails(); });
+// Drag down to close: from the handle always, from the content only when it is scrolled to the top.
+(() => {
+  const d = $('#details'), body = $('#dbody');
+  let y0 = 0, t0 = 0, dy = 0, drag = false;
+  d.addEventListener('pointerdown', e => {
+    if (!e.target.closest('.grab') && body.scrollTop > 0) return;
+    y0 = e.clientY; t0 = performance.now(); dy = 0; drag = 'maybe';
+  });
+  d.addEventListener('pointermove', e => {
+    if (!drag) return;
+    dy = e.clientY - y0;
+    if (drag === 'maybe') { if (Math.abs(dy) < 6) return; if (dy < 0) { drag = false; return; } drag = true; d.setPointerCapture(e.pointerId); d.style.transition = 'none'; }
+    d.style.transform = `translateY(calc(-100% + ${Math.max(0, dy)}px))`;
+  });
+  const end = () => {
+    if (drag !== true) { drag = false; return; }
+    drag = false; d.style.transition = '';
+    const v = dy / (performance.now() - t0);
+    if (dy > d.offsetHeight * .3 || v > .5) closeDetails(); else d.style.transform = '';
+  };
+  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
+})();
+
+// ---------- Placed ----------
+function placedView() {
+  const mine = sessionStorage.getItem('bid' + S.qi);
+  return `<section class="screen placed pad">
+    <div class="mine chrome"><span class="badge" id="badge">${icon('check')}</span><span>${mine ? `Dit bud: <b>${kr(+mine)}</b>` : '<b>Dit bud er afgivet</b>'}</span>${changeLeft() > 0 ? '<button type="button" class="change" id="change">Ret <small id="chgS"></small></button>' : ''}</div>
+    <button type="button" class="more seeit" id="more">Se varen igen</button>
+    ${gameHtml()}
+    <div class="others" id="others"></div><p id="ocount"></p>
+  </section>`;
+}
+// A placed bid can be changed for a few seconds (the server says how long), in case of a mis-tap.
+let changing = false;
+const changeLeft = () => (+sessionStorage.getItem('chg' + S.qi) || 0) - Date.now();
+function changeTick() {
+  const b = $('#change'); if (!b) return;
+  const left = changeLeft();
+  if (left <= 0) { b.classList.add('gone'); setTimeout(() => b.remove(), 220); return; }
+  $('#chgS').textContent = `${Math.ceil(left / 1000)} s`;
+}
+function changeMount() {
+  const b = $('#change'); if (!b) return;
+  changeTick();
+  b.onclick = async () => {
+    b.disabled = true;
+    const [ok] = await post('/api/change', { id: me.id });
+    if (!ok) { sessionStorage.removeItem('chg' + S.qi); changeTick(); return; }
+    changing = true; buzz('select'); render(true);
+  };
+}
+function placedUpdate() {
+  const done = new Set(S.answered);
+  // Up to 15 faces, else 14 and +N, so a big party doesn't push the game off screen. Who is still missing shows first.
+  const ps = [...S.players].sort((a, b) => done.has(a.pid) - done.has(b.pid)), extra = ps.length > 15 ? ps.length - 14 : 0;
+  $('#others').innerHTML = ps.slice(0, extra ? 14 : 15).map(p => `<button type="button" class="face" data-pid="${p.pid}" aria-label="${p.pid === me.pid ? 'Dig' : 'Prik til ' + esc(p.name)}">${avatar(p, { size: 40, state: done.has(p.pid) ? 'done' : 'wait' })}</button>`).join('') + (extra ? `<span class="more-n">+${extra}</span>` : '');
+  $('#ocount').textContent = `${done.size} af ${S.players.length} har budt`;
+}
+
+// Faces on the waiting screen: your own plays, the others get poked. A poke shows on their phone.
+const SELF = ['Det er dig', 'Stadig dig', 'Du ser godt ud i dag', 'Du kan ikke prikke til dig selv', 'Okay, en gang til da', 'Nu er det nok'];
+let selfTaps = 0;
+const firstName = n => n.split(' ')[0];
+function wiggle(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function say(text, el) {
+  const t = document.querySelector('.talk') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'talk', role: 'status' }));
+  t.textContent = text;
+  t.classList.toggle('top', !el);
+  if (el) {
+    const r = el.getBoundingClientRect();
+    t.style.left = `${Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120)}px`; t.style.top = `${r.top - 10}px`; t.style.translate = '-50% -100%';
+  } else { t.style.left = '50%'; t.style.top = 'calc(env(safe-area-inset-top) + 14px)'; t.style.translate = '-50% 0'; }
+  t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  clearTimeout(talkT); talkT = setTimeout(() => t.classList.remove('on'), 2200);
+}
+document.addEventListener('click', async e => {
+  const f = e.target.closest('.face'); if (!f) return;
+  const pid = +f.dataset.pid, p = S.players.find(x => x.pid === pid); if (!p) return;
+  if (pid === me.pid) { wiggle(f, 'boing'); buzz('tap'); return say(SELF[selfTaps++ % SELF.length], f); }
+  wiggle(f, 'poked'); buzz('select');
+  const [ok, , code] = await post('/api/poke', { id: me.id, to: pid });
+  say(ok ? `Du prikkede til ${firstName(p.name)}` : code === 429 ? 'Vent lidt' : 'Det gik ikke', f);
+});
+function poked({ from, to }) {
+  if (!me || to !== me.pid || !S) return;
+  const p = S.players.find(x => x.pid === from); if (!p) return;
+  const bidding = S.phase === 'question' && !S.answered.includes(me.pid);
+  buzz('warn');
+  wiggle(document.querySelector(`.face[data-pid="${from}"]`), 'poked');
+  say(bidding ? `${firstName(p.name)} prikker til dig. Byd nu!` : `${firstName(p.name)} prikker til dig`);
+}
+
+// ---------- Result ----------
+function resultView() {
+  const q = S.question, price = q.price, R = S.results, r = R.find(x => x.pid === me.pid);
+  const P = S.players, i = P.findIndex(p => p.pid === me.pid), mine = P[i], rank = i + 1;
+  const got = pid => R.find(x => x.pid === pid)?.points || 0;
+  // Places moved this round: rank by score before this round's points, ties keep the current order.
+  const before = P.map((p, k) => ({ pid: p.pid, s: p.score - got(p.pid), k })).sort((a, b) => b.s - a.s || a.k - b.k);
+  const moved = before.findIndex(x => x.pid === me.pid) + 1 - rank;
+  const verdict = !r ? 'Du nåede ikke at byde' : r.hit ? 'Ramt plet!' : r.closest ? 'Tættest på!' : r.guess < price ? 'For lavt' : 'For højt';
+  // Several bids can be "Ramt plet"; the one nearest the price also says so.
+  const off = r ? Math.abs(r.guess - price) / price * 100 : 0;
+  const nearest = r?.hit && Math.abs(r.guess - price) === Math.min(...R.map(x => Math.abs(x.guess - price)));
+  const sub = !r ? (S.qi + 1 < S.total ? 'Du får en ny chance på næste vare.' : 'Det var sidste vare.') : r.hit
+    ? `${nearest ? 'Tættest på med' : 'Du bød'} ${kr(r.guess)}, ${off < 0.1 ? 'lige på prisen' : `kun ${off.toLocaleString('da-DK', { maximumFractionDigits: 1 })} % ved siden af`}`
+    : `Du bød ${kr(r.guess)}`;
+  // Every bid on the price line. Overlapping avatars stack in up to three lanes.
+  // The line's ends sit just past the furthest bid (at least ±15 %, at most ±50 %; wilder bids sit at the ends), so a 6 % miss doesn't look like a hit.
+  const lr = g => Math.log(Math.max(g, 1) / price);
+  const span = Math.min(Math.log(1.5), Math.max(Math.log(1.15), ...R.map(x => Math.abs(lr(x.guess)))) * 1.1);
+  const X = g => 50 + Math.max(-1, Math.min(1, lr(g) / span)) * 46;
+  const lanes = [], dots = R.map(x => ({ ...x, x: X(x.guess), p: P.find(p => p.pid === x.pid) || x }))
+    .sort((a, b) => (b.pid === me.pid) - (a.pid === me.pid) || a.x - b.x);
+  for (const t of dots) { let y = lanes.findIndex(l => l.every(x => Math.abs(x - t.x) >= 8)); if (y < 0) y = Math.min(lanes.length, 2); (lanes[y] ||= []).push(t.x); t.y = y; }
+  const line = `<div class="line" role="img" aria-label="Alle bud set i forhold til prisen">
+    <i class="zone" style="left:${X(price * 0.95)}%;right:${100 - X(price * 1.05)}%"></i><i class="axis"></i><i class="mark"></i>
+    ${dots.map((t, k) => `<i class="tk" style="--x:${t.x}%;--i:${k}"></i>`).join('')}
+    ${dots.slice().reverse().map((t, k) => `<span class="dot ${t.pid === me.pid ? 'me' : ''} ${t.closest ? 'best' : ''}" style="--x:${t.x}%;--y:${t.y};--i:${dots.length - 1 - k}">${avatar(t.p, { size: t.pid === me.pid ? 30 : 24 })}</span>`).join('')}
+    <div class="ends"><span>For lavt</span><b>Prisen</b><span>For højt</span></div></div>`;
+  const ahead = P[i - 1], behind = P[i + 1];
+  const head = P.length === 1 ? 'Du er alene i spillet' : rank === 1
+    ? (mine.score === behind.score ? `Delt førsteplads med ${esc(behind.name)}` : `Du fører med <em>${num(mine.score - behind.score)} point</em>`)
+    : mine.score === ahead.score ? `Lige med ${esc(ahead.name)}` : `<em>${num(ahead.score - mine.score)} point</em> efter ${esc(ahead.name)}`;
+  const mv = moved > 0 ? `<span class="mv">op ${moved}</span>` : moved < 0 ? `<span class="mv down">ned ${-moved}</span>` : '';
+  const row = (p, k, isMe) => `<div class="lrow ${isMe ? 'me' : ''}"><span class="rk">${k}</span>${avatar(p, { size: isMe ? 34 : 28, lead: k === 1 })}<span class="nm">${isMe ? 'Dig' + mv : esc(p.name)}</span><span class="sc">${isMe ? flow('total') : num(p.score)}</span></div>`;
+  return `<section class="screen res">
+    <div class="hero">${q.images?.[0] ? `<img src="${q.images[0]}" alt="" draggable="false">` : ''}
+      <div class="sold"><span class="lbl chrome" id="hammer">${icon('hammer')}Solgt for</span><div class="price">${flowKr('price')}</div><p class="title">${esc(q.title)}</p></div></div>
+    <div class="rsheet">
+      <div class="out"><h1 class="${r?.closest ? 'gold' : ''}">${r?.closest ? `<span class="tag-ic" data-anim>${icon('crown')}</span>` : ''}${verdict}</h1>
+        <b class="pts ${r?.points ? '' : 'zero'}">${r?.points ? `<span>+${flow('earn')}</span>` : '0'}<small>point</small></b></div>
+      <p class="sub">${sub}</p>
+      ${R.length ? line : ''}
+      <div class="stand"><p class="after">Efter vare ${S.qi + 1} af ${S.total}</p><h2>${head}</h2>
+        <div class="ladder">${ahead ? row(ahead, rank - 1) : ''}${row(mine, rank, true)}${behind ? row(behind, rank + 1) : ''}</div></div>
+      <p class="look">Kig op på storskærmen</p>
+    </div>
+  </section>`;
+}
+function resultMount() {
+  const r = S.results.find(x => x.pid === me.pid), mine = S.players.find(p => p.pid === me.pid);
+  flowTo($('#price'), S.question.price, worstBid(S.results, S.question.price), 900);
+  if (r?.points) flowTo($('#earn'), r.points, 0, 1300);
+  flowTo($('#total'), mine.score, mine.score - (r?.points || 0), 1700);
+}
+
+// ---------- Final ----------
+function finalView() {
+  const rank = S.players.findIndex(p => p.pid === me.pid) + 1, pts = S.players[rank - 1]?.score || 0;
+  return `<section class="screen fin pad ${rank === 1 ? 'win' : ''}">
+    ${rank === 1 ? `<div class="popper" id="popper">${icon('party-popper')}</div>` : ''}
+    <div class="place">${rank}<span class="stop">.</span></div>
+    <h1>${rank === 1 ? 'Du vandt!' : rank <= 3 ? 'På podiet!' : 'Godt budt'}</h1>
+    <p>${num(pts)} point · ${S.players.length} spillere</p>
+  </section>`;
+}
+
+// ---------- Render ----------
+function render(force) {
+  if (!S) return;
+  if (me && !S.players.some(p => p.pid === me.pid)) { // server restarted: join again
+    me = null; localStorage.removeItem('quizMe');
+  }
+  if (S.phase !== 'question') changing = false;
+  const answered = me && S.answered.includes(me.pid) && !changing;
+  const phase = !me ? 'join' : localStorage.getItem('quizPicked') !== me.id ? 'pick' : S.phase === 'lobby' ? 'wait' : S.phase === 'question' ? (answered ? 'placed' : 'bid') : S.phase === 'reveal' ? 'result' : 'final';
+  const key = phase === 'pick' ? 'pick' : [phase, S.qi].join('|');
+  const V = { join: [joinView, joinMount], pick: [pickView, pickMount], wait: [waitView, gameMount], bid: [bidView, bidMount], placed: [placedView, () => { $('#more').onclick = openDetails; gameMount(); placedUpdate(); changeMount(); }], result: [resultView, resultMount], final: [finalView] }[phase];
+  if (key !== shownKey || force) {
+    const first = !shownKey; shownKey = key;
+    if (phase !== 'bid') { closeDetails(); document.querySelector('.keypop')?.classList.remove('on'); document.querySelector('.talk')?.classList.remove('on'); }
+    clearInterval(tickTimer); cancelAnimationFrame(GAME.raf);
+    const paint = () => { $('#app').innerHTML = V[0](); V[1]?.(); };
+    first ? paint() : swap(paint);
+    if (phase === 'bid') { tickTimer = setInterval(tick, 200); tick(); }
+    if (phase === 'placed') { setTimeout(() => playIcon($('#badge')), 120); tickTimer = setInterval(changeTick, 250); }
+    if (phase === 'result') { setTimeout(() => playIcon($('#hammer')), 150); setTimeout(() => document.querySelectorAll('.tag, .tag-ic').forEach(playIcon), 1300); const r = S.results.find(x => x.pid === me.pid); buzz(r?.closest ? 'win' : 'tap'); }
+    if (phase === 'final') setTimeout(() => playIcon($('#popper')), 300);
+  } else if (phase === 'wait') $('#count').innerHTML = countHtml();
+  else if (phase === 'placed') placedUpdate();
+}
+
+function connect() {
+  const es = new EventSource('/events');
+  let lost;
+  es.onopen = () => { clearTimeout(lost); $('#offline').hidden = true; };
+  es.onerror = () => { clearTimeout(lost); lost = setTimeout(() => { if (es.readyState !== 1) { $('#offline').hidden = false; playIcon($('#offline')); } }, 1500); };
+  es.onmessage = e => {
+    S = JSON.parse(e.data);
+    if (S.phase === 'question') deadline = Date.now() + S.endsIn;
+    render();
+  };
+  es.addEventListener('poke', e => poked(JSON.parse(e.data)));
+}
+// Rejoin with the stored id so a reload or a locked phone keeps the player.
+(async () => {
+  if (me) { const [ok, res] = await post('/api/join', { id: me.id }); if (ok && res.id === me.id) me = res; else { me = null; localStorage.removeItem('quizMe'); } }
+  connect();
+})();
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js');
+</script>
+</body>
+</html>
