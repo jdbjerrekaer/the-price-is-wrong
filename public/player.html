@@ -374,7 +374,7 @@ function joinMount() {
   // iOS pans the whole screen up when a tap focuses the field, though the field is never under the keys.
   // Focusing it ourselves with preventScroll keeps the screen still.
   input.addEventListener('touchend', e => { if (document.activeElement !== input) { e.preventDefault(); input.focus({ preventScroll: true }); } });
-  const nudge = () => { const fd = f.querySelector('.field'); fd.classList.remove('shake'); void fd.offsetWidth; fd.classList.add('shake'); buzz('warn'); input.focus({ preventScroll: true }); };
+  const nudge = () => { const fd = f.querySelector('.field'); fd.classList.remove('shake'); void fd.offsetWidth; fd.classList.add('shake'); buzz('warn'); }; // no focus(): iOS takes focus back after a button tap, so the keyboard would flash
   // Without a name, a tap below the field (only the button is there) points at the field and keeps the keyboard up.
   // Matched by position on the form: iOS hit-tests touches on the button's old spot while it slides above the keyboard.
   const below = p => p.clientY > f.querySelector('.field').getBoundingClientRect().bottom;
