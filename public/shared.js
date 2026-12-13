@@ -6,7 +6,7 @@ const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 const kr = n => num(n) + ' kr.';
 const hue = name => [...name].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
 const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase();
-// Drawn avatars: a bust in the player's hue with one julefrokost prop. The server accepts d:0 .. d:11.
+// Drawn avatars: a bust in the player's hue with one party prop. The server accepts d:0 .. d:11.
 const GOLD = '#ffc53d', WHITE = '#f2f2f3', RED = '#ff6369', INK = '#111214';
 const PROPS = [
   ['Nisse', `<path d="M19 24C21 11 35 4 49 11L45 24Z" fill="${RED}"/><rect x="16" y="21" width="32" height="7" rx="3.5" fill="${WHITE}"/><circle cx="49" cy="11" r="4" fill="${WHITE}"/>`],

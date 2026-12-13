@@ -1,5 +1,5 @@
 // App shell cache. Live state (/events, /api) and listing photos always come from the network.
-const CACHE = 'shell-v3';
+const CACHE = 'shell-v4';
 const SHELL = ['/', '/base.css', '/icons.js', '/shared.js', '/icon.svg', '/manifest.webmanifest', '/fonts/OpenRunde-Regular.woff2', '/fonts/OpenRunde-Medium.woff2', '/fonts/OpenRunde-Semibold.woff2', '/fonts/OpenRunde-Regular-tnum.woff2', '/fonts/OpenRunde-Medium-tnum.woff2', '/fonts/OpenRunde-Semibold-tnum.woff2', '/vendor/number-flow/index.js', '/vendor/number-flow/lite.js', '/vendor/number-flow/csp.js', '/vendor/number-flow/plugins.js', '/vendor/number-flow/ssr-DvIINv8w.js', '/vendor/number-flow/esm-env.js', '/vendor/embla/embla-carousel.umd.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

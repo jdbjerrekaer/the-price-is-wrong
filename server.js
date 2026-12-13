@@ -1,4 +1,4 @@
-// Julefrokost price quiz. No dependencies: node server.js
+// Hammerslag price quiz. No dependencies: node server.js
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 
 const PORT = +process.env.PORT || 3000;
