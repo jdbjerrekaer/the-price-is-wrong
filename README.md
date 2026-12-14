@@ -2,6 +2,22 @@
 
 A price-guessing party game. The big screen shows a real Facebook Marketplace listing with its price hidden. Everyone bids on their phone, then the price is revealed and the closest bids score.
 
+![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked](docs/reveal.gif)
+
+## Screens
+
+| Lobby | Bidding |
+|---|---|
+| ![Lobby with the QR code and the players who joined](docs/host-lobby.jpg) | ![An item on the big screen with its photos, description and who has bid](docs/host-item.jpg) |
+
+![The podium after the last item](docs/host-podium.jpg)
+
+On the phone: join with a first name, bid on the keypad, play the hammer mini game while waiting, then see how close you were.
+
+![Phone screens: join, bid, waiting with the mini game, result](docs/phone-flow.jpg)
+
+The screenshots use one real listing with the seller left out, and made-up players.
+
 It has no dependencies and no build step: one Node server, plain HTML pages, and live updates over server-sent events.
 
 ## Start it
