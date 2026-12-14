@@ -1,4 +1,4 @@
-# Hammerslag
+# The Price Is Wrong
 
 A price-guessing party game. The big screen shows a real Facebook Marketplace listing with its price hidden. Everyone bids on their phone, then the price is revealed and the closest bids score.
 
