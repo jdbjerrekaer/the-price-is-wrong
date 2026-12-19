@@ -10,7 +10,7 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 |---|---|
 | ![Lobby with the QR code and the players who joined](docs/host-lobby.jpg) | ![An item on the big screen with its photos, description and who has bid](docs/host-item.jpg) |
 
-![The podium after the last item](docs/host-podium.jpg)
+![The final screen: the quiz podium, with the Hammerslag record beside it](docs/host-podium.jpg)
 
 On the phone: join with a first name, bid on the keypad, play the hammer mini game while waiting, then see how close you were.
 
