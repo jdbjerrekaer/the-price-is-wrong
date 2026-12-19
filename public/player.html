@@ -932,7 +932,8 @@ function render(force) {
   const key = phase === 'pick' ? 'pick' : [phase, S.qi].join('|');
   const V = { join: [joinView, joinMount], pick: [pickView, pickMount], wait: [waitView, gameMount], bid: [bidView, bidMount], placed: [placedView, () => { $('#more').onclick = () => openDetails(true); gameMount(); placedUpdate(); changeMount(); }], result: [resultView, resultMount], final: [finalView] }[phase];
   $('#pausebar').hidden = !S.paused; document.body.classList.toggle('paused', !!S.paused);
-  if (phase !== 'bid') { $('#edge').style.opacity = 0; $('#edge').classList.remove('blink'); }
+  const hurry = phase === 'placed' && S.allIn && !S.paused; // everyone has bid: the same red pulse as the last 10 s while the 5 s reveal countdown runs
+  if (phase !== 'bid') { $('#edge').style.opacity = hurry ? 1 : 0; $('#edge').classList.toggle('blink', hurry); }
   if (key !== shownKey || force) {
     const first = !shownKey; shownKey = key;
     if (phase !== 'bid' && phase !== 'placed') closeViewer();
