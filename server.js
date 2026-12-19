@@ -74,7 +74,7 @@ function state() {
     endsIn: phase === 'question' ? Math.max(0, deadline - (pausedAt || Date.now())) : 0,
     paused: phase === 'question' && !!pausedAt,
     allIn: phase === 'question' && deadline < roundEnd,
-    players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0 })).sort((a, b) => b.score - a.score),
+    players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0, ever: p.ever || 0 })).sort((a, b) => b.score - a.score),
     answered: [...players.values()].filter(p => p.guess != null && !p.changing).map(p => p.pid), // a bid being changed is not in yet
     results,
   };
@@ -255,7 +255,7 @@ const server = http.createServer(async (req, res) => {
     pl.tapAt = now;
     // The phone's own count wins when it is lower: it starts at 0 on every new screen, the server's count used to run on.
     pl.streak = hit === true ? Math.min((pl.streak || 0) + 1, Number.isInteger(streak) ? streak : Infinity) : 0;
-    if (pl.streak > (pl.best || 0)) { pl.best = pl.streak; broadcast(); }
+    if (pl.streak > (pl.best || 0)) { pl.best = pl.streak; pl.ever = Math.max(pl.ever || 0, pl.best); broadcast(); } // ever: the best of the whole game, never reset
     return send(res, 200, { streak: pl.streak, best: pl.best || 0 });
   }
 

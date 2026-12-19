@@ -80,6 +80,7 @@
   .champ b { color: var(--text); font-weight: 600; }
   .eyebrow a.varer { color: inherit; text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
   .champ em { font-style: normal; color: var(--gold); font-weight: 600; }
+  .champ .reset { color: var(--text-3); }
   .board .champ { margin: -1rem 0 1.6rem; }
   .chips:empty::before { content: 'Ingen endnu. Scan koden for at være den første.'; color: var(--text-3); font-size: 1.1rem; align-self: center; }
 
@@ -147,8 +148,12 @@
   .seller img { width: 5.5rem; height: 5.5rem; flex: none; border-radius: 50%; object-fit: cover; outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; }
   .seller b { display: block; font-weight: 600; font-size: 1.35rem; }
   .seller small { color: var(--text-2); font-size: .95rem; }
-  .bidders { display: flex; align-items: center; gap: 1rem; margin-top: 1.2rem; }
+  .bidders { display: flex; align-items: center; gap: 1rem; margin-top: 1.6rem; }
   .bidders .row { display: flex; flex-wrap: wrap; gap: .7rem; }
+  .bidders .bw { position: relative; display: grid; }
+  .bidders .bw .ic { position: absolute; left: 50%; translate: -50% 0; width: 1.3rem; height: 1.3rem; color: var(--gold); pointer-events: none; }
+  .bidders .bw .crown { top: -1.15rem; }
+  .bidders .bw .gavel { bottom: -1.2rem; }
   .more-n { height: 44px; min-width: 44px; padding: 0 10px; border-radius: 999px; display: grid; place-items: center; background: var(--raised); color: var(--text-2); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .bidders .count { margin-left: auto; color: var(--text-2); font-size: 1.05rem; white-space: nowrap; }
   .bidders .count b { color: var(--text); font-weight: 600; }
@@ -221,6 +226,16 @@
   .step .crown { color: var(--gold); width: 2.6rem; height: 2.6rem; margin-bottom: -.3rem; }
   .step .block { width: 100%; border-radius: var(--r-panel) var(--r-panel) 0 0; background: var(--surface); display: grid; place-items: start center; padding-top: 1.2rem; font-size: 3rem; font-weight: 600; color: var(--text-3); transform-origin: bottom; animation: grow 900ms var(--ease) both; animation-delay: var(--d); }
   .step.p1 .block { background: color-mix(in srgb, var(--gold) 22%, var(--surface)); color: var(--gold); }
+  .finals { display: flex; align-items: flex-end; gap: 2rem; }
+  .mini { animation: rise 600ms var(--ease) both; animation-delay: var(--d); }
+  .mini .mt { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-bottom: 1rem; color: var(--text-2); font-size: 1rem; font-weight: 500; }
+  .mini .mt .ic { width: 1.2rem; height: 1.2rem; color: var(--gold); }
+  .mini .podium { gap: .5rem; margin-top: 0; }
+  .mini .step { width: 5.4rem; }
+  .mini .step .who { animation: none; gap: .35rem; margin-bottom: .6rem; }
+  .mini .step .who b { font-size: 1rem; max-width: 5.4rem; }
+  .mini .step .who small { font-size: .85rem; }
+  .mini .step .block { font-size: 1.4rem; padding-top: .5rem; animation-delay: var(--d); }
   @keyframes grow { from { transform: scaleY(0); } }
   .rest { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.6rem; margin-top: 1.6rem; color: var(--text-2); font-size: 1.1rem; }
   .rest b { color: var(--text); font-weight: 600; display: inline-block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
@@ -350,7 +365,9 @@ function lobby() {
 // Who holds the Hammerslag record (longest streak this game); ties go to whoever got there first.
 function champHtml() {
   const c = S.players.reduce((a, p) => (p.best || 0) > (a?.best || 0) ? p : a, null);
-  return c ? `${icon('hammer')}<span>Rekord i Hammerslag:</span>${avatar(c, { size: 32 })}<b>${esc(c.name)}</b><em>${c.best} i træk</em>` : '';
+  // The server starts the record over every 5 items (qi 0, 5, 10...); say when, unless the game ends first.
+  const left = 4 - S.qi % 5, reset = S.qi < 0 || S.qi + 1 + left >= S.total ? '' : `<span class="reset">· nulstilles ${left ? `om ${left} ${left === 1 ? 'vare' : 'varer'}` : 'efter denne vare'}</span>`;
+  return c ? `${icon('hammer')}<span>Rekord i Hammerslag:</span>${avatar(c, { size: 32 })}<b>${esc(c.name)}</b><em>${c.best} i træk</em>${reset}` : '';
 }
 function setChamp() {
   const el = $('#champ'); if (!el) return;
@@ -451,7 +468,9 @@ function questionUpdate() {
   const done = new Set(S.answered);
   // 20 faces at most (else 19 and +N) so a big party stays clear of the controls. Who is still bidding shows first.
   const ps = [...S.players].sort((a, b) => done.has(a.pid) - done.has(b.pid)), extra = ps.length > 20 ? ps.length - 19 : 0;
-  $('#bidders').innerHTML = ps.slice(0, extra ? 19 : 20).map(p => avatar(p, { size: 44, state: done.has(p.pid) ? 'done' : 'wait' })).join('') + (extra ? `<span class="more-n">+${extra}</span>` : '');
+  // Crown over the points leader (as on the podium), a hammer under whoever holds the Hammerslag record.
+  const lead = S.players[0]?.score > 0 ? S.players[0].pid : null, champ = S.players.reduce((a, p) => (p.best || 0) > (a?.best || 0) ? p : a, null)?.pid;
+  $('#bidders').innerHTML = ps.slice(0, extra ? 19 : 20).map(p => `<span class="bw">${p.pid === lead ? icon('crown').replace('class="ic"', 'class="ic crown"') : ''}${avatar(p, { size: 44, lead: p.pid === lead, state: done.has(p.pid) ? 'done' : 'wait' })}${p.pid === champ ? icon('hammer').replace('class="ic"', 'class="ic gavel"') : ''}</span>`).join('') + (extra ? `<span class="more-n">+${extra}</span>` : '');
   $('#bidcount').innerHTML = `<b>${done.size}</b> af ${S.players.length} har budt`;
   tick();
 }
@@ -526,6 +545,15 @@ function settleBoard(still) {
 }
 
 // ---------- Final ----------
+// Mini podium for the Hammerslag mini game: key 'ever' = longest streak of the whole game, 'best' = the current 5-item round.
+// The record starts over every 5 items, so name the items the last one covers: "vare 11-12".
+const lastBlock = () => { const a = S.qi - S.qi % 5 + 1, b = S.qi + 1; return a === b ? `vare ${b}` : `vare ${a}-${b}`; };
+function mini(key, title, d) {
+  const [a, b, c] = S.players.filter(p => p[key] > 0).sort((x, y) => y[key] - x[key]);
+  if (!a) return '<span class="mini"></span>';
+  const step = (p, place, h) => p ? `<div class="step p${place}"><div class="who">${avatar(p, { size: place === 1 ? 56 : 44 })}<b>${esc(p.name)}</b><small>${p[key]} slag i træk</small></div><div class="block" style="height:${h}rem">${place}</div></div>` : '<div class="step"></div>';
+  return `<div class="mini" style="--d:${d}ms"><div class="mt">${icon('hammer')}${title}</div><div class="podium">${step(b, 2, 3.4)}${step(a, 1, 4.8)}${step(c, 3, 2.2)}</div></div>`;
+}
 function final() {
   const [a, b, c, ...rest] = S.players;
   const step = (p, place, h, d) => p ? `<div class="step p${place}" style="--d:${d}ms">
@@ -533,7 +561,7 @@ function final() {
       <div class="block" style="height:${h}rem">${place}</div></div>` : '';
   return `<section class="screen final">
     <div><div class="eyebrow chrome" id="popper">${icon('party-popper')}</div><h1>${a ? `Tillykke, ${esc(a.name)}` : 'Tak for i aften'}</h1></div>
-    <div class="podium">${step(b, 2, 9, 600)}${step(a, 1, 13, 1300)}${step(c, 3, 6, 0)}</div>
+    <div class="finals">${mini('ever', 'Hammerslag-rekord i aften', 2400)}<div class="podium">${step(b, 2, 9, 600)}${step(a, 1, 13, 1300)}${step(c, 3, 6, 0)}</div>${mini('best', `Hammerslag-rekord, ${lastBlock()}`, 3200)}</div>
     ${rest.length ? `<p class="rest">${rest.slice(0, 4).map((p, i) => `<span>${i + 4}. <b>${esc(p.name)}</b> ${num(p.score)}</span>`).join('')}${rest.length > 4 ? `<span>og ${rest.length - 4} flere</span>` : ''}</p>` : '<span></span>'}
   </section>`;
 }

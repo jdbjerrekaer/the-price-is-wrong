@@ -197,14 +197,17 @@
 
   /* Placed: the bid is a status line; the rest of the wait is the mini game */
   .placed { align-items: center; text-align: center; }
-  .placed .mine { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text-2); }
-  .placed .mine b { color: var(--text); font-weight: 600; }
-  .placed .badge { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--success) 16%, var(--surface)); color: var(--success); }
-  .placed .badge .ic { width: 16px; height: 16px; stroke-width: 2.75; }
-  .placed .change { margin-left: 4px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
-  .placed .change:active { transform: scale(0.96); }
-  .placed .change small { color: var(--text-3); font-size: 14px; font-weight: 500; }
-  .placed .seeit { align-self: center; margin-top: 12px; }
+  /* Your bid as one card: the amount on top, then two equal buttons; when "Ret" runs out, "Se varen igen" takes the full width. */
+  .placed .mine { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 12px; border-radius: 22px; background: var(--surface); text-align: left; }
+  .placed .mhead { display: flex; align-items: center; gap: 12px; padding: 0 2px; }
+  .placed .mhead small { display: block; font-size: 13px; color: var(--text-2); }
+  .placed .mhead b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.01em; color: var(--text); font-variant-numeric: tabular-nums; }
+  .placed .badge { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--success) 16%, var(--surface)); color: var(--success); }
+  .placed .badge .ic { width: 20px; height: 20px; stroke-width: 2.75; }
+  .placed .macts { display: flex; gap: 8px; }
+  .placed .macts button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 12px; margin: 0; border-radius: 12px; background: var(--raised); color: var(--text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+  .placed .macts button:active { transform: scale(0.97); }
+  .placed .change small { color: var(--text-3); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .placed .change.gone { opacity: 0; transform: scale(0.9); pointer-events: none; }
   .others { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
   /* Photo viewer: tap a photo for the whole set, large, swiped with Embla. */
@@ -788,8 +791,10 @@ addEventListener('keydown', e => { if (e.key !== 'Escape') return; closeViewer()
 function placedView() {
   const mine = sessionStorage.getItem('bid' + S.qi);
   return `<section class="screen placed pad">
-    <div class="mine chrome"><span class="badge" id="badge">${icon('check')}</span><span>${mine ? `Dit bud: <b>${kr(+mine)}</b>` : '<b>Dit bud er afgivet</b>'}</span>${changeLeft() > 0 ? '<button type="button" class="change" id="change">Ret <small id="chgS"></small></button>' : ''}</div>
-    <button type="button" class="more seeit" id="more">Se varen igen</button>
+    <div class="mine chrome">
+      <div class="mhead"><span class="badge" id="badge">${icon('check')}</span><div><small>Dit bud</small><b>${mine ? kr(+mine) : 'Afgivet'}</b></div></div>
+      <div class="macts"><button type="button" class="seeit" id="more">Se varen igen</button>${changeLeft() > 0 ? '<button type="button" class="change" id="change">Ret bud <small id="chgS"></small></button>' : ''}</div>
+    </div>
     ${gameHtml()}
     <div class="others" id="others"></div><p id="ocount"></p>
   </section>`;
