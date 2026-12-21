@@ -263,6 +263,9 @@
   .out .pts small { font-size: 15px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
   .out .pts.zero { color: var(--text-3); }
   .rsheet .sub { color: var(--text-2); font-size: 15px; margin-top: 2px; text-wrap: balance; }
+  .lostrec { display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-panel); background: var(--surface); color: var(--text-2); font-size: 14px; line-height: 1.4; }
+  .lostrec b { color: var(--text); font-weight: 600; }
+  .lostrec .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
   .rsheet .heat { --at: 2800ms; align-self: flex-start; margin-top: 10px; font-size: 16px; }
   .glow { position: fixed; inset: 0; z-index: 30; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(255 197 61 / .4) 100%); animation: glow 1300ms ease-out 2800ms both; } /* the screen edges flash gold as the pill lands */
   @keyframes glow { 0%, 100% { opacity: 0; } 20% { opacity: 1; } }
@@ -516,7 +519,7 @@ const countHtml = () => { const n = S.players.length; return `${icon('users')}<s
 
 // Hammerslag: a needle swings over the meter; slam the hammer while it is in the gold band.
 // Every hit narrows the band and speeds the needle up; a miss resets the streak. Warm-up only, not scored.
-const GAME = { raf: 0, ph: 0, p: 0, last: 0, streak: 0, stopped: false, z0: 0, zw: 0, best: 0, block: null };
+const GAME = { raf: 0, ph: 0, p: 0, last: 0, streak: 0, stopped: false, z0: 0, zw: 0, best: 0, qi: null };
 const LINES = {
   hit: ['Solgt!', 'Hammerslag!', 'Solgt til damen i rød!', 'Ingen byder over? Solgt!', 'Solgt, og pakket ind'],
   spot: ['Ramt plet! Auktionarius græder', 'Den rigtige pris. På øret'],
@@ -566,9 +569,8 @@ function gameMount() {
     buzz(spot ? 'win' : inside ? 'success' : 'thud');
     setTimeout(() => $('#game') && newRound(), 1150);
   };
-  // The streak carries over from screen to screen and item to item; it and the record start over every 5 items, as on the server.
-  const block = Math.floor(S.qi / 5);
-  if (block !== GAME.block) { GAME.block = block; GAME.streak = 0; GAME.best = mePlayer().best || 0; }
+  // The streak carries over from screen to screen and item to item, until a round without points: the server clears both, seen on the next item.
+  if (S.qi !== GAME.qi) { GAME.qi = S.qi; GAME.best = mePlayer().best || 0; if (!GAME.best) GAME.streak = 0; }
   else GAME.best = Math.max(GAME.best, mePlayer().best || 0);
   $('#streak').textContent = GAME.streak; $('#rec').textContent = GAME.best;
   // The whole game area is the tap target; the button keeps it reachable by keyboard.
@@ -902,7 +904,7 @@ function resultView() {
     <div class="rsheet">
       <div class="out"><h1 class="${r?.closest ? 'gold' : ''}">${r?.closest ? `<span class="tag-ic" data-anim>${icon('crown')}</span>` : ''}${verdict}</h1>
         <b class="pts ${r?.points ? '' : 'zero'}">${r?.points ? `<span>+${flow('earn')}</span>` : '0'}<small>point</small></b></div>
-      <p class="sub">${sub}</p>${heat(r)}${r?.row ? '<div class="glow" aria-hidden="true"></div>' : ''}
+      <p class="sub">${sub}</p>${mine.lost ? `<p class="lostrec">${icon('hammer')}<span><b>Din rekord i Hammerslag på ${mine.lost} er nulstillet</b>, fordi du ikke fik point. Din længste stribe i spillet (${mine.ever}) tæller stadig.</span></p>` : ''}${heat(r)}${r?.row ? '<div class="glow" aria-hidden="true"></div>' : ''}
       ${R.length ? line : ''}
       <div class="stand"><p class="after">Efter vare ${S.qi + 1} af ${S.total}</p><h2>${head}</h2>
         <div class="ladder">${ahead ? row(ahead, rank - 1) : ''}${row(mine, rank, true)}${behind ? row(behind, rank + 1) : ''}</div></div>

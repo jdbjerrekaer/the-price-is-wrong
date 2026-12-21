@@ -206,6 +206,8 @@
   .board .n { color: var(--text-3); font-weight: 600; text-align: center; }
   .board .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .board .gain { color: var(--success); font-weight: 500; font-size: 1.15rem; }
+  .board .lost { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-2); }
+  .board .lost .ic { width: 1.2rem; height: 1.2rem; }
   .board .total { text-align: right; font-weight: 600; }
   .board li.first .n { color: var(--gold); }
   .board li.up { z-index: 1; }
@@ -367,9 +369,7 @@ function lobby() {
 // Who holds the Hammerslag record (longest streak this game); ties go to whoever got there first.
 function champHtml() {
   const c = S.players.reduce((a, p) => (p.best || 0) > (a?.best || 0) ? p : a, null);
-  // The server starts the record over every 5 items (qi 0, 5, 10...); say when, unless the game ends first.
-  const left = 4 - S.qi % 5, reset = S.qi < 0 || S.qi + 1 + left >= S.total ? '' : `<span class="reset">· nulstilles ${left ? `om ${left} ${left === 1 ? 'vare' : 'varer'}` : 'efter denne vare'}</span>`;
-  return c ? `${icon('hammer')}<span>Rekord i Hammerslag:</span>${avatar(c, { size: 32 })}<b>${esc(c.name)}</b><em>${c.best} i træk</em>${reset}` : '';
+  return c ? `${icon('hammer')}<span>Rekord i Hammerslag:</span>${avatar(c, { size: 32 })}<b>${esc(c.name)}</b><em>${c.best} i træk</em><span class="reset">· nulstilles ved 0 point</span>` : '';
 }
 function setChamp() {
   const el = $('#champ'); if (!el) return;
@@ -504,7 +504,7 @@ function standings() {
   const before = [...now].sort((a, b) => (b.score - b.gain) - (a.score - a.gain));
   const rows = now.map((p, i) => `<li data-pid="${p.pid}" data-before="${before.indexOf(p)}" class="${i === 0 ? 'first' : ''}">
       <span class="n" data-now="${i + 1}">${before.indexOf(p) + 1}</span>${avatar(p, { size: 44, lead: i === 0, ring: 'var(--surface)' })}
-      <span class="name">${esc(p.name)}</span><span class="gain">${p.gain ? '+' + num(p.gain) : ''}</span><span class="total"><number-flow data-from="${p.score - p.gain}" data-to="${p.score}"></number-flow></span></li>`).join('');
+      <span class="name">${esc(p.name)}</span><span class="gain">${p.gain ? '+' + num(p.gain) : p.lost ? `<span class="lost">${icon('hammer')}Rekord på ${p.lost} nulstillet</span>` : ''}</span><span class="total"><number-flow data-from="${p.score - p.gain}" data-to="${p.score}"></number-flow></span></li>`).join('');
   return `<section class="screen board">
     <div class="eyebrow chrome" data-anim>${icon('crown')} Efter vare ${S.qi + 1} af ${S.total}</div>
     <h2>Stillingen</h2>
@@ -547,9 +547,7 @@ function settleBoard(still) {
 }
 
 // ---------- Final ----------
-// Mini podium for the Hammerslag mini game: key 'ever' = longest streak of the whole game, 'best' = the current 5-item round.
-// The record starts over every 5 items, so name the items the last one covers: "vare 11-12".
-const lastBlock = () => { const q = S.total - 1, a = q - q % 5 + 1, b = q + 1; return a === b ? `vare ${b}` : `vare ${a}-${b}`; };
+// Mini podium for the Hammerslag mini game: key 'ever' = longest streak of the whole game, 'best' = since the player's last round without points.
 function mini(key, title, d) {
   const [a, b, c] = S.players.filter(p => p[key] > 0).sort((x, y) => y[key] - x[key]);
   if (!a) return '<span class="mini"></span>';
@@ -563,7 +561,7 @@ function final() {
       <div class="block" style="height:${h}rem">${place}</div></div>` : '';
   return `<section class="screen final">
     <div><div class="eyebrow chrome" id="popper">${icon('party-popper')}</div><h1>${a ? `Tillykke, ${esc(a.name)}` : 'Tak for i aften'}</h1></div>
-    <div class="finals">${mini('ever', 'Længste stribe i Hammerslag', 2400)}<div class="podium">${step(b, 2, 9, 600)}${step(a, 1, 13, 1300)}${step(c, 3, 6, 0)}</div>${S.total > 5 ? mini('best', `Længste stribe, ${lastBlock()}`, 3200) : '<span class="mini"></span>'}</div>
+    <div class="finals">${mini('ever', 'Længste stribe i Hammerslag', 2400)}<div class="podium">${step(b, 2, 9, 600)}${step(a, 1, 13, 1300)}${step(c, 3, 6, 0)}</div>${S.players.some(p => p.best !== p.ever) ? mini('best', 'Seneste rekord i Hammerslag', 3200) : '<span class="mini"></span>'}</div>
     ${rest.length ? `<p class="rest">${rest.slice(0, 4).map((p, i) => `<span>${i + 4}. <b>${esc(p.name)}</b> ${num(p.score)}</span>`).join('')}${rest.length > 4 ? `<span>og ${rest.length - 4} flere</span>` : ''}</p>` : '<span></span>'}
   </section>`;
 }

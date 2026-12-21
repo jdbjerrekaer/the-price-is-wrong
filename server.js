@@ -76,7 +76,7 @@ function state() {
     endsIn: phase === 'question' ? Math.max(0, deadline - (pausedAt || Date.now())) : 0,
     paused: phase === 'question' && !!pausedAt,
     allIn: phase === 'question' && deadline < roundEnd,
-    players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0, ever: p.ever || 0 })).sort((a, b) => b.score - a.score),
+    players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0, ever: p.ever || 0, lost: p.lost || 0 })).sort((a, b) => b.score - a.score),
     answered: [...players.values()].filter(p => p.guess != null && !p.changing).map(p => p.pid), // a bid being changed is not in yet
     results,
   };
@@ -90,7 +90,7 @@ function broadcast() {
 function startQuestion() {
   qi++;
   if (qi >= questions.length) { phase = 'final'; return broadcast(); }
-  for (const p of players.values()) { p.guess = null; p.points = 0; p.lockAt = 0; p.changing = false; if (qi % 5 === 0) p.streak = p.best = 0; } // the Hammerslag record starts over every 5 items
+  for (const p of players.values()) { p.guess = null; p.points = 0; p.lockAt = 0; p.changing = false; p.lost = 0; }
   results = [];
   phase = 'question';
   roundSecs = SECONDS; pausedAt = 0;
@@ -141,6 +141,8 @@ function reveal() {
     p.points = base + (top(p.guess) ? CLOSEST_BONUS : 0) + p.fast + streakBonus(p.wins);
     p.score += p.points;
   }
+  // A round without points, no bid included, clears that player's own Hammerslag record (lost: what it was). ever stays.
+  for (const p of players.values()) if (!p.points) { p.lost = p.best || 0; p.streak = p.best = 0; }
   results = guessed
     .map(p => ({ pid: p.pid, name: p.name, guess: p.guess, points: p.points, fast: p.fast, closest: top(p.guess), hit: hit(p.guess), wins: p.wins, row: streakBonus(p.wins) }))
     .sort((a, b) => Math.abs(a.guess - price) - Math.abs(b.guess - price));

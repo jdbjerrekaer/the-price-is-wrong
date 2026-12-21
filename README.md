@@ -2,7 +2,7 @@
 
 A price-guessing party game. The big screen shows a real Facebook Marketplace listing with its price hidden. Everyone bids on their phone, then the price is revealed and the closest bids score.
 
-![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked](docs/reveal.gif)
+![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak get a flame badge](docs/reveal.gif)
 
 ## Screens
 
@@ -14,7 +14,7 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 On the phone: join with a first name, bid on the keypad, play the hammer mini game while waiting, then see how close you were.
 
-![Phone screens: join, bid, waiting with the mini game, result](docs/phone-flow.jpg)
+![Phone screens: join, bid, waiting with the mini game, result with the streak badge](docs/phone-flow.jpg)
 
 The screenshots use one real listing with the seller left out, and made-up players.
 
@@ -50,7 +50,7 @@ The host key is created on first start and kept in `quiz/.hostkey`. Without the 
 3. When everyone has bid, the price shows 5 seconds after the last bid. Otherwise it shows when time runs out, or when the host moves on.
 4. After the last item, the big screen shows the podium.
 
-While waiting, players can play a mini game: slam the hammer while the needle is in the gold band. Each hit narrows the band and speeds up the needle. The streak and the record start over every 5 items. The big screen shows who holds the record. The mini game never affects the score.
+While waiting, players can play a mini game: slam the hammer while the needle is in the gold band. Each hit narrows the band and speeds up the needle. A round without points, including a missed bid, resets that player's own record, and their phone and the standings say so. Their longest streak of the whole game is never reset. The big screen shows who holds the record. The mini game never affects the score.
 
 ## Scoring
 
