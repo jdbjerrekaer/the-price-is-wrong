@@ -59,8 +59,9 @@ While waiting, players can play a mini game: slam the hammer while the needle is
 | Closeness | Up to 1000, falling steeply: 10% off gives 810, 25% off 563, 50% off 250, 100% or more off 0 |
 | Closest bid | +250 for the closest bid, and for every bid within 5% of the price |
 | Speed | Up to +100, in proportion to the time left when the bid was placed. Only bids that already score closeness points get it, and a changed bid counts from when it was changed. |
+| In a row | Closest or within 5% on several items in a row: +50 for the 2nd, +100 for the 3rd, +150 from the 4th on. Any other result, or no bid, starts over. |
 
-The logic is in `score()` and `timeBonus()` in `server.js`. Run `node server.js --test` to check the scoring and price masking.
+The logic is in `score()`, `timeBonus()` and `streakBonus()` in `server.js`. Run `node server.js --test` to check the scoring and price masking.
 
 ## Items
 

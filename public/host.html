@@ -480,7 +480,7 @@ function reveal() {
   const q = S.question;
   const rows = S.results.map((r, i) => `<li class="${r.closest ? 'best' : ''}" style="--i:${i}">
       <span class="n">${i + 1}</span>${avatar(S.players.find(p => p.pid === r.pid) || r.name, { size: 38, ring: 'var(--surface)' })}
-      <span class="name">${esc(r.name)}</span><span class="hit">${r.hit ? 'Ramt plet' : ''}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
+      <span class="name">${esc(r.name)}</span><span class="hit">${[r.hit && 'Ramt plet', r.row && `${r.wins} i træk +${r.row}`].filter(Boolean).join(' · ')}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
   const facts = [q.condition, q.reduced && 'Sat ned i pris', ...q.details].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('');
   const listing = `${facts ? `<div class="facts chrome">${facts}</div>` : ''}<div class="desc"><p>${esc(q.description)}</p></div>`;
   // Nobody bid: say so in a card, and fill the space with the listing instead of leaving it empty.

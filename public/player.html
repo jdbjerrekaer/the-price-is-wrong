@@ -263,6 +263,7 @@
   .out .pts small { font-size: 15px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
   .out .pts.zero { color: var(--text-3); }
   .rsheet .sub { color: var(--text-2); font-size: 15px; margin-top: 2px; text-wrap: balance; }
+  .rsheet .sub em { color: var(--gold); font-style: normal; font-weight: 600; }
   /* Price line: the price in the middle, too low to the left, too high to the right (log scale, so a wild guess stays on screen) */
   .line { position: relative; height: 104px; margin: 28px 4px 6px; }
   .line .zone { position: absolute; top: 0; height: 80px; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--gold) 10%, transparent); animation: zoneIn 500ms var(--ease) 700ms both; } /* the ±5 % "Ramt plet" zone (HIT_RANGE in server.js) */
@@ -899,7 +900,7 @@ function resultView() {
     <div class="rsheet">
       <div class="out"><h1 class="${r?.closest ? 'gold' : ''}">${r?.closest ? `<span class="tag-ic" data-anim>${icon('crown')}</span>` : ''}${verdict}</h1>
         <b class="pts ${r?.points ? '' : 'zero'}">${r?.points ? `<span>+${flow('earn')}</span>` : '0'}<small>point</small></b></div>
-      <p class="sub">${sub}</p>
+      <p class="sub">${sub}${r?.row ? `<br><em>${r.wins} i træk: +${r.row} ekstra point</em>` : ''}</p>
       ${R.length ? line : ''}
       <div class="stand"><p class="after">Efter vare ${S.qi + 1} af ${S.total}</p><h2>${head}</h2>
         <div class="ladder">${ahead ? row(ahead, rank - 1) : ''}${row(mine, rank, true)}${behind ? row(behind, rank + 1) : ''}</div></div>
