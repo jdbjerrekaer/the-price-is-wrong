@@ -52,6 +52,10 @@ The host key is created on first start and kept in `quiz/.hostkey`. Without the 
 
 While waiting, players can play a mini game: slam the hammer while the needle is in the gold band. Each hit narrows the band and speeds up the needle. A round without points, including a missed bid, resets that player's own record, and their phone and the standings say so. Their longest streak of the whole game is never reset. The big screen shows who holds the record. Five hits in a row earn a golden hammer, which pays a bonus if the player's bid scores (see below).
 
+Every hit in a row also lands harder on the phone: a ripple through the screen on the first, shaking from the 2nd, sparks from the 3rd, lightning from the 5th and a cracked screen from the 8th, growing until the 15th. Phones set to reduce motion skip the effect.
+
+<img src="docs/hammer.gif" width="300" alt="The phone at 1, 3, 5, 8, 11 and 15 hits in a row: the hammer strike grows from a small ripple to lightning and a cracked screen">
+
 ## Scoring
 
 | Part | Points |
