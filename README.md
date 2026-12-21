@@ -4,7 +4,9 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 ![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak have their rows catch fire and golden hammers pay out](docs/reveal.gif)
 
-**[Try the demo in your browser](https://jdbjerrekaer.github.io/the-price-is-wrong/)**: three items against five mock players with fixed bids. Nothing to install.
+**[Try the demo in your browser](https://jdbjerrekaer.github.io/the-price-is-wrong/)**. Nothing to install. You start with only the phone: type a name, pick a face and try the hammer game. Then the big screen slides in, five mock players join, and you play three items against their fixed bids.
+
+[![The demo's start: a name and a face on the phone, a try at the hammer game, then the phone moves aside for the big screen and five friends pop in one by one](docs/demo.gif)](https://jdbjerrekaer.github.io/the-price-is-wrong/)
 
 ## Screens
 
