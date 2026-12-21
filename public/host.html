@@ -561,7 +561,7 @@ function final() {
       <div class="block" style="height:${h}rem">${place}</div></div>` : '';
   return `<section class="screen final">
     <div><div class="eyebrow chrome" id="popper">${icon('party-popper')}</div><h1>${a ? `Tillykke, ${esc(a.name)}` : 'Tak for i aften'}</h1></div>
-    <div class="finals">${mini('ever', 'Længste stribe i Hammerslag', 2400)}<div class="podium">${step(b, 2, 9, 600)}${step(a, 1, 13, 1300)}${step(c, 3, 6, 0)}</div>${S.players.some(p => p.best !== p.ever) ? mini('best', 'Seneste rekord i Hammerslag', 3200) : '<span class="mini"></span>'}</div>
+    <div class="finals">${mini('ever', 'Længste streak i Hammerslag', 2400)}<div class="podium">${step(b, 2, 9, 600)}${step(a, 1, 13, 1300)}${step(c, 3, 6, 0)}</div>${S.players.some(p => p.best !== p.ever) ? mini('best', 'Seneste rekord i Hammerslag', 3200) : '<span class="mini"></span>'}</div>
     ${rest.length ? `<p class="rest">${rest.slice(0, 4).map((p, i) => `<span>${i + 4}. <b>${esc(p.name)}</b> ${num(p.score)}</span>`).join('')}${rest.length > 4 ? `<span>og ${rest.length - 4} flere</span>` : ''}</p>` : '<span></span>'}
   </section>`;
 }

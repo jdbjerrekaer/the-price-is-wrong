@@ -510,7 +510,7 @@ function waitView() {
   </section>`;
 }
 const gameHtml = () => `<div class="game" id="game">
-      <div class="g-head chrome"><div class="streak"><span>Stribe</span><b id="streak">0</b></div><div class="rec"><span>Rekord</span><b id="rec">${GAME.best}</b></div></div>
+      <div class="g-head chrome"><div class="streak"><span>Streak</span><b id="streak">0</b></div><div class="rec"><span>Rekord</span><b id="rec">${GAME.best}</b></div></div>
       <div class="meter chrome" id="meter" aria-hidden="true"><div class="trk"><div class="zone"></div></div><div class="needle" id="needle"><i id="ntag">0 kr.</i></div><div class="stamp" id="stamp">Solgt</div></div>
       <div class="verdict" id="verdict" aria-live="polite"><small>Slå når nålen står i det gyldne felt</small></div>
       <button type="button" class="slam chrome" id="padBtn">${icon('hammer')}<span>Slå hammeren i bordet</span></button>
@@ -904,7 +904,7 @@ function resultView() {
     <div class="rsheet">
       <div class="out"><h1 class="${r?.closest ? 'gold' : ''}">${r?.closest ? `<span class="tag-ic" data-anim>${icon('crown')}</span>` : ''}${verdict}</h1>
         <b class="pts ${r?.points ? '' : 'zero'}">${r?.points ? `<span>+${flow('earn')}</span>` : '0'}<small>point</small></b></div>
-      <p class="sub">${sub}</p>${mine.lost ? `<p class="lostrec">${icon('hammer')}<span><b>Din rekord i Hammerslag på ${mine.lost} er nulstillet</b>, fordi du ikke fik point. Din længste stribe i spillet (${mine.ever}) tæller stadig.</span></p>` : ''}${heat(r)}${r?.row ? '<div class="glow" aria-hidden="true"></div>' : ''}
+      <p class="sub">${sub}</p>${mine.lost ? `<p class="lostrec">${icon('hammer')}<span><b>Din rekord i Hammerslag på ${mine.lost} er nulstillet</b>, fordi du ikke fik point. Din længste streak i spillet (${mine.ever}) tæller stadig.</span></p>` : ''}${heat(r)}${r?.row ? '<div class="glow" aria-hidden="true"></div>' : ''}
       ${R.length ? line : ''}
       <div class="stand"><p class="after">Efter vare ${S.qi + 1} af ${S.total}</p><h2>${head}</h2>
         <div class="ladder">${ahead ? row(ahead, rank - 1) : ''}${row(mine, rank, true)}${behind ? row(behind, rank + 1) : ''}</div></div>
