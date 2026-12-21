@@ -2,7 +2,7 @@
 
 A price-guessing party game. The big screen shows a real Facebook Marketplace listing with its price hidden. Everyone bids on their phone, then the price is revealed and the closest bids score.
 
-![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak get a flame badge](docs/reveal.gif)
+![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak have their rows catch fire](docs/reveal.gif)
 
 ## Screens
 
@@ -14,7 +14,7 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 On the phone: join with a first name, bid on the keypad, play the hammer mini game while waiting, then see how close you were.
 
-![Phone screens: join, bid, waiting with the mini game, result with the streak badge](docs/phone-flow.jpg)
+![Phone screens: join, bid, waiting with the mini game, result with the burning streak banner](docs/phone-flow.jpg)
 
 The screenshots use one real listing with the seller left out, and made-up players.
 

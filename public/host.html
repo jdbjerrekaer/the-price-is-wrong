@@ -169,7 +169,7 @@
     transition-duration: 160ms, 160ms, 160ms, 0s; transition-delay: 0s, 0s, 0s, 160ms; }
   @media (prefers-reduced-motion: reduce) { .swap > *, .swap > .out { filter: none; transform: none; } }
   .rv .listing { display: flex; min-height: 0; flex-direction: column; }
-  .rv.seen .ranks li, .rv.seen .heat, .rv.seen .heat * { animation: none; } .rv.seen .heat i { display: none; } /* back from the listing: the bids are already known, no second entrance */
+  .rv.seen .ranks li, .rv.seen .heat, .rv.seen .heat .ic, .rv.seen .flames, .rv.seen li.fire::after { animation: none; } .rv.seen .heat i { display: none; } /* back from the listing: the bids are already known, no second entrance */
   .rv .listing .desc { overflow-y: auto; mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); margin-top: 1rem; }
   .rv .listing .desc p { padding-top: 0; }
   .verdict { display: flex; flex-direction: column; min-height: 0; }
@@ -191,7 +191,10 @@
   .ranks li.best { background: color-mix(in srgb, var(--gold) 12%, var(--raised)); }
   .ranks li.best .n { color: var(--gold); }
   .ranks .hit { color: var(--gold); font-weight: 600; font-size: 1.05rem; white-space: nowrap; display: flex; align-items: center; gap: .8rem; }
-  .ranks .heat { --at: calc(2300ms + var(--i) * 90ms); }
+  .ranks li.fire { --at: calc(2300ms + var(--i) * 90ms); position: relative; isolation: isolate; }
+  .ranks .heat { font-size: 1.2rem; }
+  .ranks .flames { z-index: -1; overflow: hidden; border-radius: inherit; opacity: .6; mask-image: linear-gradient(90deg, rgb(0 0 0 / .3), #000 60%); }
+  .ranks li.fire::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: inset 0 0 0 1.5px #ff8a2a, 0 0 2rem rgb(255 110 30 / .45); animation: ignite 700ms ease-out var(--at) both; }
   .ranks:has(.heat) { overflow: visible; } /* the embers fly out of the list; fitRanks keeps only whole rows */
   .nobids { display: grid; gap: .35rem; margin-bottom: 1.6rem; padding: 1.4rem 1.6rem; border-radius: calc(var(--r-panel) + .5rem); background: var(--surface); animation: rise 480ms var(--ease) both; animation-delay: 1700ms; }
   .nobids b { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
@@ -206,8 +209,32 @@
   .board .n { color: var(--text-3); font-weight: 600; text-align: center; }
   .board .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .board .gain { color: var(--success); font-weight: 500; font-size: 1.15rem; }
-  .board .lost { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-2); }
-  .board .lost .ic { width: 1.2rem; height: 1.2rem; }
+  /* Lost the Hammerslag record: once the rows have settled the face droops and cries, the heart breaks and the record is crossed out. */
+  .board .lost { --at: 1900ms; display: inline-flex; align-items: center; gap: .6rem; color: var(--text-2); }
+  .board .gain:has(.lost) { display: flex; }
+  .board .rip { position: relative; margin-right: .3rem; width: 1.7rem; height: 1.7rem; color: #ff6369; animation: beat 420ms ease-out calc(var(--at) - 450ms) 1; }
+  .board .rip .ic { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; transform-origin: 50% 90%; }
+  .board .rip .ic:first-child { clip-path: polygon(0 0, 50% 0, 40% 38%, 60% 56%, 48% 100%, 0 100%); animation: ripL 700ms var(--ease) var(--at) both; }
+  .board .rip .ic:last-child { clip-path: polygon(50% 0, 100% 0, 100% 100%, 48% 100%, 60% 56%, 40% 38%); animation: ripR 700ms var(--ease) var(--at) both; }
+  .board .lost s { position: relative; text-decoration: none; color: #ff6369; font-weight: 600; white-space: nowrap; }
+  .board .lost s::after { content: ''; position: absolute; left: -.2rem; right: -.2rem; top: 52%; height: .14rem; border-radius: 1px; background: currentColor; transform-origin: left; animation: strike 320ms var(--ease-io) calc(var(--at) + 600ms) both; }
+  .board .sad .av { animation: swell 500ms var(--ease) 1900ms both; }
+  .board .sad .av > * { animation: drab 600ms ease 1900ms both; }
+  .board .sad .av .hd { animation: droop 700ms var(--ease-io) 1900ms both; }
+  .board .sad .av .mo { transform-box: fill-box; transform-origin: center; animation: frown 260ms var(--ease) 1900ms both; }
+  .board .sad .av::before, .board .sad .av::after { content: ''; position: absolute; z-index: 1; top: 60%; width: 12%; height: 15%; border-radius: 0 60% 60% 60%; rotate: 45deg; background: #7cc4ff; }
+  .board .sad .av::before { left: 32%; animation: tear 1100ms ease-in 2500ms 4 both; }
+  .board .sad .av::after { left: 58%; animation: tear 1100ms ease-in 3000ms 3 both, well 500ms ease-out 6500ms forwards; } /* the last tear stays on the cheek */
+  @keyframes beat { 30% { transform: scale(1.3); } 55% { transform: scale(.95); } 75% { transform: scale(1.2); } }
+  @keyframes ripL { to { transform: translate(-5%, 2%) rotate(-11deg); opacity: .85; } }
+  @keyframes ripR { to { transform: translate(6%, 7%) rotate(13deg); opacity: .85; } }
+  @keyframes strike { from { transform: scaleX(0); } }
+  @keyframes swell { to { transform: scale(1.18); } }
+  @keyframes drab { to { filter: saturate(.55) brightness(.85); } }
+  @keyframes droop { to { transform: translateY(3px) rotate(-10deg); } }
+  @keyframes frown { to { transform: translateY(.5px) scaleY(-1); } }
+  @keyframes tear { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(240%, 200%); } }
+  @keyframes well { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: translate(35%, 30%); } }
   .board .total { text-align: right; font-weight: 600; }
   .board li.first .n { color: var(--gold); }
   .board li.up { z-index: 1; }
@@ -480,7 +507,7 @@ function questionUpdate() {
 // ---------- Reveal ----------
 function reveal() {
   const q = S.question;
-  const rows = S.results.map((r, i) => `<li class="${r.closest ? 'best' : ''}" style="--i:${i}">
+  const rows = S.results.map((r, i) => `<li class="${r.closest ? 'best' : ''} ${r.row ? 'fire' : ''}" style="--i:${i}">${r.row ? flames(r.wins) : ''}
       <span class="n">${i + 1}</span>${avatar(S.players.find(p => p.pid === r.pid) || r.name, { size: 38, ring: 'var(--surface)' })}
       <span class="name">${esc(r.name)}</span><span class="hit">${r.hit ? 'Ramt plet' : ''}${heat(r)}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
   const facts = [q.condition, q.reduced && 'Sat ned i pris', ...q.details].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('');
@@ -502,9 +529,9 @@ function standings() {
   const gain = Object.fromEntries(S.results.map(r => [r.pid, r.points]));
   const now = S.players.map(p => ({ ...p, gain: gain[p.pid] || 0 }));
   const before = [...now].sort((a, b) => (b.score - b.gain) - (a.score - a.gain));
-  const rows = now.map((p, i) => `<li data-pid="${p.pid}" data-before="${before.indexOf(p)}" class="${i === 0 ? 'first' : ''}">
+  const rows = now.map((p, i) => `<li data-pid="${p.pid}" data-before="${before.indexOf(p)}" class="${i === 0 ? 'first' : ''} ${p.lost ? 'sad' : ''}">
       <span class="n" data-now="${i + 1}">${before.indexOf(p) + 1}</span>${avatar(p, { size: 44, lead: i === 0, ring: 'var(--surface)' })}
-      <span class="name">${esc(p.name)}</span><span class="gain">${p.gain ? '+' + num(p.gain) : p.lost ? `<span class="lost">${icon('hammer')}Rekord på ${p.lost} nulstillet</span>` : ''}</span><span class="total"><number-flow data-from="${p.score - p.gain}" data-to="${p.score}"></number-flow></span></li>`).join('');
+      <span class="name">${esc(p.name)}</span><span class="gain">${p.gain ? '+' + num(p.gain) : p.lost ? `<span class="lost"><span class="rip">${icon('heart')}${icon('heart')}</span>Rekorden røg <s>${p.lost} slag i træk</s></span>` : ''}</span><span class="total"><number-flow data-from="${p.score - p.gain}" data-to="${p.score}"></number-flow></span></li>`).join('');
   return `<section class="screen board">
     <div class="eyebrow chrome" data-anim>${icon('crown')} Efter vare ${S.qi + 1} af ${S.total}</div>
     <h2>Stillingen</h2>

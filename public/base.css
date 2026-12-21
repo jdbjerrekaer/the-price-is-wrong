@@ -81,13 +81,25 @@ input, textarea, .desc { user-select: text; -webkit-user-select: text; -webkit-t
 .av .tick .ic { width: 62%; height: 62%; stroke-width: 3.5; }
 .av.lead { box-shadow: 0 0 0 2px var(--gold); }
 
-/* Several closest bids in a row (heat() in shared.js). --at is when it lands. */
-.heat { position: relative; display: inline-flex; align-items: center; gap: .3em; padding: .25em .7em .25em .5em; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-weight: 600; white-space: nowrap; animation: heatIn 420ms var(--ease) var(--at, 0ms) both; }
-.heat .ic { width: 1.15em; height: 1.15em; transform-origin: 50% 100%; animation: flicker 360ms ease-in-out calc(var(--at, 0ms) + 200ms) 6 alternate; }
-.heat i { position: absolute; top: 0; width: var(--s); height: var(--s); border-radius: 50%; background: linear-gradient(var(--gold), #ff7a1a); pointer-events: none; animation: ember 1100ms ease-out calc(var(--at, 0ms) + 120ms + var(--d)) both; }
-@keyframes heatIn { from { opacity: 0; transform: scale(1.7) rotate(-6deg); } 60% { opacity: 1; transform: scale(.95) rotate(1deg); } }
-@keyframes flicker { to { transform: scale(.88, 1.16) rotate(4deg); } }
+/* Several closest bids in a row (heat() and flames() in shared.js). --at is when it lands. */
+.heat { position: relative; display: inline-flex; align-items: center; gap: .4em; padding: .3em .8em .3em .55em; border-radius: 999px; background: linear-gradient(100deg, #ffd45e, #ff9a2e 50%, #ffd45e) 0 0 / 200% 100%; color: var(--gold-ink); font-weight: 600; white-space: nowrap;
+  animation: heatIn 460ms var(--ease) var(--at, 0ms) both, molten 1800ms linear var(--at, 0ms) infinite, throb 1100ms ease-in-out calc(var(--at, 0ms) + 460ms) infinite alternate; }
+.heat b, .heat em { font-weight: 600; font-style: normal; }
+.heat .ic { width: 1.25em; height: 1.25em; fill: #e8380d; stroke: #e8380d; transform-origin: 50% 100%; animation: flicker 300ms ease-in-out infinite alternate; }
+.heat i { position: absolute; top: 0; width: var(--s); height: var(--s); border-radius: 50%; background: linear-gradient(#ffe08a, #ff7a1a); pointer-events: none; animation: ember 1300ms ease-out calc(var(--at, 0ms) + 120ms + var(--d)) both; }
+.flames { position: absolute; inset: 0; pointer-events: none; animation: ignite 700ms ease-out var(--at, 0ms) both; }
+.flames i { position: absolute; bottom: -.25em; width: var(--s); height: var(--h); margin-left: calc(var(--s) / -2); background: linear-gradient(to top, #ff9a2e, #f4511e 70%, #d8320c); transform-origin: 50% 100%; animation: lick var(--t) ease-in-out var(--d) infinite alternate;
+  --tongue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' preserveAspectRatio='none'%3E%3Cpath d='M6 0C6 5 10 9 10 14c0 4-2 6-5 6s-5-2-5-6C0 9 5 6 6 0Z'/%3E%3C/svg%3E"); -webkit-mask: var(--tongue) 0 0 / 100% 100%; mask: var(--tongue) 0 0 / 100% 100%; }
+.flames i:nth-child(3n) { z-index: 1; height: calc(var(--h) * .6); background: linear-gradient(to top, #fff0a8, #ffc53d 60%, #ff9a2e); }
+@keyframes heatIn { from { opacity: 0; transform: scale(2.4) rotate(-8deg); } 55% { opacity: 1; transform: scale(.9) rotate(2deg); } 78% { transform: scale(1.06); } }
+@keyframes molten { to { background-position: -200% 0; } }
+@keyframes throb { from { box-shadow: 0 0 .4em rgb(255 120 30 / .5); } to { box-shadow: 0 0 1.3em .15em rgb(255 120 30 / .85); } }
+@keyframes flicker { from { transform: scale(1.06, .94) rotate(-3deg); } to { transform: scale(.9, 1.18) rotate(4deg); } }
 @keyframes ember { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
+@keyframes ignite { from { opacity: 0; } }
+@keyframes lick { from { transform: scaleY(.55) skewX(7deg); } to { transform: scaleY(1.08) skewX(-7deg); } }
+/* Endless loops would strobe under the 1ms rule below. */
+@media (prefers-reduced-motion: reduce) { .flames { display: none; } .heat, .heat .ic { animation-iteration-count: 1 !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }

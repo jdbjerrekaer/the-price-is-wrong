@@ -266,9 +266,16 @@
   .lostrec { display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-panel); background: var(--surface); color: var(--text-2); font-size: 14px; line-height: 1.4; }
   .lostrec b { color: var(--text); font-weight: 600; }
   .lostrec .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
-  .rsheet .heat { --at: 2800ms; align-self: flex-start; margin-top: 10px; font-size: 16px; }
-  .glow { position: fixed; inset: 0; z-index: 30; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(255 197 61 / .4) 100%); animation: glow 1300ms ease-out 2800ms both; } /* the screen edges flash gold as the pill lands */
-  @keyframes glow { 0%, 100% { opacity: 0; } 20% { opacity: 1; } }
+  /* The streak: a burning banner. Room above it for the flames. */
+  .blaze { --at: 2800ms; position: relative; margin-top: 38px; font-size: 16px; }
+  .blaze .flames { inset: auto 14px calc(100% - 4px) 14px; height: 0; }
+  .rsheet:has(.blaze) .line { margin-top: 18px; } .rsheet:has(.blaze) .stand { margin-top: 10px; } .rsheet:has(.blaze) .look { padding-top: 10px; }
+  .blaze .heat { display: flex; font-size: 23px; letter-spacing: -.02em; padding: 11px 18px 11px 14px; border-radius: var(--r-panel); }
+  .blaze .heat em { margin-left: auto; }
+  .rsheet:has(.blaze) > :is(.out, .sub, .line, .stand) { animation: jolt 380ms ease-out 2980ms; } /* everything jumps as it hits */
+  @keyframes jolt { 20% { transform: translateY(7px); } 45% { transform: translateY(-4px); } 70% { transform: translateY(2px); } }
+  .glow { position: fixed; inset: 0; z-index: 30; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(255 130 35 / .55) 100%); animation: glow 1600ms ease-out 2800ms both; } /* the screen edges flare up as the banner lands, then keep a faint glow */
+  @keyframes glow { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .35; } }
   /* Price line: the price in the middle, too low to the left, too high to the right (log scale, so a wild guess stays on screen) */
   .line { position: relative; height: 104px; margin: 28px 4px 6px; }
   .line .zone { position: absolute; top: 0; height: 80px; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--gold) 10%, transparent); animation: zoneIn 500ms var(--ease) 700ms both; } /* the ±5 % "Ramt plet" zone (HIT_RANGE in server.js) */
@@ -904,7 +911,7 @@ function resultView() {
     <div class="rsheet">
       <div class="out"><h1 class="${r?.closest ? 'gold' : ''}">${r?.closest ? `<span class="tag-ic" data-anim>${icon('crown')}</span>` : ''}${verdict}</h1>
         <b class="pts ${r?.points ? '' : 'zero'}">${r?.points ? `<span>+${flow('earn')}</span>` : '0'}<small>point</small></b></div>
-      <p class="sub">${sub}</p>${mine.lost ? `<p class="lostrec">${icon('hammer')}<span><b>Din rekord i Hammerslag på ${mine.lost} er nulstillet</b>, fordi du ikke fik point. Din længste streak i spillet (${mine.ever}) tæller stadig.</span></p>` : ''}${heat(r)}${r?.row ? '<div class="glow" aria-hidden="true"></div>' : ''}
+      <p class="sub">${sub}</p>${mine.lost ? `<p class="lostrec">${icon('hammer')}<span><b>Din rekord i Hammerslag på ${mine.lost} er nulstillet</b>, fordi du ikke fik point. Din længste streak i spillet (${mine.ever}) tæller stadig.</span></p>` : ''}${r?.row ? `<div class="blaze">${flames(r.wins)}${heat(r)}</div><div class="glow" aria-hidden="true"></div>` : ''}
       ${R.length ? line : ''}
       <div class="stand"><p class="after">Efter vare ${S.qi + 1} af ${S.total}</p><h2>${head}</h2>
         <div class="ladder">${ahead ? row(ahead, rank - 1) : ''}${row(mine, rank, true)}${behind ? row(behind, rank + 1) : ''}</div></div>
@@ -953,7 +960,7 @@ function render(force) {
     first ? paint() : swap(paint);
     if (phase === 'bid') { tickTimer = setInterval(tick, 200); tick(); }
     if (phase === 'placed') { setTimeout(() => playIcon($('#badge')), 120); tickTimer = setInterval(changeTick, 250); }
-    if (phase === 'result') { setTimeout(() => playIcon($('#hammer')), 150); setTimeout(() => document.querySelectorAll('.tag, .tag-ic').forEach(playIcon), 1300); const r = S.results.find(x => x.pid === me.pid); buzz(r?.closest ? 'win' : 'tap'); }
+    if (phase === 'result') { setTimeout(() => playIcon($('#hammer')), 150); setTimeout(() => document.querySelectorAll('.tag, .tag-ic').forEach(playIcon), 1300); const r = S.results.find(x => x.pid === me.pid); buzz(r?.closest ? 'win' : 'tap'); if (r?.row) setTimeout(() => $('.blaze') && buzz('win'), 2950); }
     if (phase === 'final') setTimeout(() => playIcon($('#popper')), 300);
   } else if (phase === 'wait') $('#count').innerHTML = countHtml();
   else if (phase === 'placed') placedUpdate();
