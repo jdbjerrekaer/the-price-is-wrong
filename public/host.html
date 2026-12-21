@@ -151,9 +151,15 @@
   .bidders { display: flex; align-items: center; gap: 1rem; margin-top: 1.6rem; }
   .bidders .row { display: flex; flex-wrap: wrap; gap: .7rem; }
   .bidders .bw { position: relative; display: grid; }
-  .bidders .bw .ic { position: absolute; left: 50%; translate: -50% 0; width: 1.3rem; height: 1.3rem; color: var(--gold); pointer-events: none; }
+  .bidders .bw > .ic { position: absolute; left: 50%; translate: -50% 0; width: 1.3rem; height: 1.3rem; color: var(--gold); pointer-events: none; }
   .bidders .bw .crown { top: -1.15rem; }
   .bidders .bw .gavel { bottom: -1.2rem; }
+  .bidders .bw .gh { position: absolute; left: 50%; translate: -50% 0; bottom: -1.4rem; z-index: 1; font-size: .8rem; padding: .1em .5em .1em .3em; gap: .15em; }
+  .bidders .bw:has(.gh) .tick { bottom: 8px; right: -7px; } /* clear of the badge */
+  .bidders .row:has(.gh) { column-gap: 1.2rem; }
+  .bidders .bw:has(.gh) .gavel { bottom: auto; top: -.7rem; left: 100%; } /* the record holder's hammer makes room for the bonus */
+  .bidders .gh.gone { background: var(--raised); color: var(--text-2); box-shadow: none; animation: dropOff 1100ms ease-in both; }
+  @keyframes dropOff { 20% { transform: rotate(-14deg); } 40% { transform: rotate(10deg); } 100% { opacity: 0; transform: translateY(3rem) rotate(50deg); } }
   .more-n { height: 44px; min-width: 44px; padding: 0 10px; border-radius: 999px; display: grid; place-items: center; background: var(--raised); color: var(--text-2); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .bidders .count { margin-left: auto; color: var(--text-2); font-size: 1.05rem; white-space: nowrap; }
   .bidders .count b { color: var(--text); font-weight: 600; }
@@ -169,7 +175,7 @@
     transition-duration: 160ms, 160ms, 160ms, 0s; transition-delay: 0s, 0s, 0s, 160ms; }
   @media (prefers-reduced-motion: reduce) { .swap > *, .swap > .out { filter: none; transform: none; } }
   .rv .listing { display: flex; min-height: 0; flex-direction: column; }
-  .rv.seen .ranks li, .rv.seen .heat, .rv.seen .heat .ic, .rv.seen .flames, .rv.seen li.fire::after { animation: none; } .rv.seen .heat i { display: none; } /* back from the listing: the bids are already known, no second entrance */
+  .rv.seen .ranks li, .rv.seen .heat, .rv.seen .heat .ic, .rv.seen .flames, .rv.seen .gh, .rv.seen .gh .ic, .rv.seen li.fire::after { animation: none; } .rv.seen .heat i { display: none; } /* back from the listing: the bids are already known, no second entrance */
   .rv .listing .desc { overflow-y: auto; mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); margin-top: 1rem; }
   .rv .listing .desc p { padding-top: 0; }
   .verdict { display: flex; flex-direction: column; min-height: 0; }
@@ -192,7 +198,8 @@
   .ranks li.best .n { color: var(--gold); }
   .ranks .hit { color: var(--gold); font-weight: 600; font-size: 1.05rem; white-space: nowrap; display: flex; align-items: center; gap: .8rem; }
   .ranks li.fire { --at: calc(2300ms + var(--i) * 90ms); position: relative; isolation: isolate; }
-  .ranks .heat { font-size: 1.2rem; }
+  .ranks .heat, .ranks .gh { font-size: 1.2rem; }
+  .ranks .gh { --at: calc(3200ms + var(--i) * 90ms); }
   .ranks .flames { z-index: -1; overflow: hidden; border-radius: inherit; opacity: .6; mask-image: linear-gradient(90deg, rgb(0 0 0 / .3), #000 60%); }
   .ranks li.fire::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: inset 0 0 0 1.5px #ff8a2a, 0 0 2rem rgb(255 110 30 / .45); animation: ignite 700ms ease-out var(--at) both; }
   .ranks:has(.heat) { overflow: visible; } /* the embers fly out of the list; fitRanks keeps only whole rows */
@@ -493,13 +500,15 @@ function tick() {
   ring.classList.toggle('warn', s <= 10 && s > 5);
   ring.classList.toggle('hot', s <= 5);
 }
+let goldWas = {}; // pid -> golden hammer value last drawn, so only a change animates
 function questionUpdate() {
   const done = new Set(S.answered);
   // 20 faces at most (else 19 and +N) so a big party stays clear of the controls. Who is still bidding shows first.
   const ps = [...S.players].sort((a, b) => done.has(a.pid) - done.has(b.pid)), extra = ps.length > 20 ? ps.length - 19 : 0;
   // Crown over the points leader (as on the podium), a hammer under whoever holds the Hammerslag record.
   const lead = S.players[0]?.score > 0 ? S.players[0].pid : null, champ = S.players.reduce((a, p) => (p.best || 0) > (a?.best || 0) ? p : a, null)?.pid;
-  $('#bidders').innerHTML = ps.slice(0, extra ? 19 : 20).map(p => `<span class="bw">${p.pid === lead ? icon('crown').replace('class="ic"', 'class="ic crown"') : ''}${avatar(p, { size: 44, lead: p.pid === lead, state: done.has(p.pid) ? 'done' : 'wait' })}${p.pid === champ ? icon('hammer').replace('class="ic"', 'class="ic gavel"') : ''}</span>`).join('') + (extra ? `<span class="more-n">+${extra}</span>` : '');
+  $('#bidders').innerHTML = ps.slice(0, extra ? 19 : 20).map(p => `<span class="bw">${p.pid === lead ? icon('crown').replace('class="ic"', 'class="ic crown"') : ''}${avatar(p, { size: 44, lead: p.pid === lead, state: done.has(p.pid) ? 'done' : 'wait' })}${p.pid === champ ? icon('hammer').replace('class="ic"', 'class="ic gavel"') : ''}${goldPill(p.gold, p.gold > (goldWas[p.pid] || 0) ? 'smash' : '') || goldPill(goldWas[p.pid], 'gone')}</span>`).join('') + (extra ? `<span class="more-n">+${extra}</span>` : '');
+  goldWas = Object.fromEntries(S.players.map(p => [p.pid, p.gold]));
   $('#bidcount').innerHTML = `<b>${done.size}</b> af ${S.players.length} har budt`;
   tick();
 }
@@ -509,7 +518,7 @@ function reveal() {
   const q = S.question;
   const rows = S.results.map((r, i) => `<li class="${r.closest ? 'best' : ''} ${r.row ? 'fire' : ''}" style="--i:${i}">${r.row ? flames(r.wins) : ''}
       <span class="n">${i + 1}</span>${avatar(S.players.find(p => p.pid === r.pid) || r.name, { size: 38, ring: 'var(--surface)' })}
-      <span class="name">${esc(r.name)}</span><span class="hit">${r.hit ? 'Ramt plet' : ''}${heat(r)}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
+      <span class="name">${esc(r.name)}</span><span class="hit">${r.hit ? 'Ramt plet' : ''}${heat(r)}${goldPill(r.gold, 'smash')}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
   const facts = [q.condition, q.reduced && 'Sat ned i pris', ...q.details].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('');
   const listing = `${facts ? `<div class="facts chrome">${facts}</div>` : ''}<div class="desc"><p>${esc(q.description)}</p></div>`;
   // Nobody bid: say so in a card, and fill the space with the listing instead of leaving it empty.

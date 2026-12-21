@@ -8,6 +8,7 @@ let SECONDS = (() => { try { return JSON.parse(fs.readFileSync(SETTINGS, 'utf8')
 const CLOSEST_BONUS = 250;
 const TIME_BONUS = 100; // a bid that scores gets up to this much extra, in proportion to the time left when it was placed
 const STREAK_BONUS = 50, STREAK_MAX = 150; // closest or "Ramt plet" several items in a row: +50 for the 2nd, +100 for the 3rd, +150 from the 4th
+const GOLD_AT = 5, GOLD_STEP = 10, GOLD_MAX = 150; // golden hammer: 5 Hammerslag hits in a row give +50 on the next bid that scores, +10 per extra hit; a miss loses it
 const HIT_RANGE = 0.05; // a bid this close to the price counts as "Ramt plet"
 const AVATARS = 12; // drawn avatars d:0 .. d:11, drawn in public/shared.js
 const PHOTO_MAX = 150 * 1024; // the phone sends a 256 px JPEG, far below this
@@ -22,6 +23,7 @@ function score(guess, price) {
 }
 // Speed only tops up a bid that already scores: bidding with half the time left gives half of TIME_BONUS.
 const timeBonus = (base, leftMs, totalMs) => base > 0 ? Math.round(TIME_BONUS * Math.min(1, Math.max(0, leftMs / totalMs))) : 0;
+const goldBonus = run => run < GOLD_AT ? 0 : Math.min(GOLD_MAX, GOLD_STEP * run); // run: hits in a row since the last payout
 const streakBonus = n => Math.min(STREAK_MAX, STREAK_BONUS * Math.max(0, n - 1));
 
 // Sellers often write the price in the description ("Pris: 375.000"): hide any number equal to it until the reveal.
@@ -76,7 +78,7 @@ function state() {
     endsIn: phase === 'question' ? Math.max(0, deadline - (pausedAt || Date.now())) : 0,
     paused: phase === 'question' && !!pausedAt,
     allIn: phase === 'question' && deadline < roundEnd,
-    players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0, ever: p.ever || 0, lost: p.lost || 0 })).sort((a, b) => b.score - a.score),
+    players: [...players.values()].map(p => ({ pid: p.pid, name: p.name, score: p.score, av: p.av || null, best: p.best || 0, ever: p.ever || 0, lost: p.lost || 0, streak: p.streak || 0, run: p.run || 0, gold: goldBonus(p.run || 0), broke: p.broke || 0 })).sort((a, b) => b.score - a.score),
     answered: [...players.values()].filter(p => p.guess != null && !p.changing).map(p => p.pid), // a bid being changed is not in yet
     results,
   };
@@ -90,7 +92,7 @@ function broadcast() {
 function startQuestion() {
   qi++;
   if (qi >= questions.length) { phase = 'final'; return broadcast(); }
-  for (const p of players.values()) { p.guess = null; p.points = 0; p.lockAt = 0; p.changing = false; p.lost = 0; }
+  for (const p of players.values()) { p.guess = null; p.points = 0; p.lockAt = 0; p.changing = false; p.lost = p.broke = 0; }
   results = [];
   phase = 'question';
   roundSecs = SECONDS; pausedAt = 0;
@@ -139,12 +141,14 @@ function reveal() {
     const base = score(p.guess, price);
     p.fast = timeBonus(base, roundEnd - p.bidAt, roundSecs * 1000);
     p.points = base + (top(p.guess) ? CLOSEST_BONUS : 0) + p.fast + streakBonus(p.wins);
+    p.paid = p.points ? goldBonus(p.run || 0) : 0;
+    if (p.paid) { p.points += p.paid; p.run = 0; } // a golden hammer pays once, then it takes 5 new hits
     p.score += p.points;
   }
   // A round without points, no bid included, clears that player's own Hammerslag record (lost: what it was). ever stays.
-  for (const p of players.values()) if (!p.points) { p.lost = p.best || 0; p.streak = p.best = 0; }
+  for (const p of players.values()) if (!p.points) { p.lost = p.best || 0; p.broke = goldBonus(p.run || 0); p.streak = p.best = p.run = 0; }
   results = guessed
-    .map(p => ({ pid: p.pid, name: p.name, guess: p.guess, points: p.points, fast: p.fast, closest: top(p.guess), hit: hit(p.guess), wins: p.wins, row: streakBonus(p.wins) }))
+    .map(p => ({ pid: p.pid, name: p.name, guess: p.guess, points: p.points, fast: p.fast, closest: top(p.guess), hit: hit(p.guess), wins: p.wins, row: streakBonus(p.wins), gold: p.paid }))
     .sort((a, b) => Math.abs(a.guess - price) - Math.abs(b.guess - price));
   phase = 'reveal';
   broadcast();
@@ -260,7 +264,10 @@ const server = http.createServer(async (req, res) => {
     pl.tapAt = now;
     // The phone's own count wins when it is lower: it starts at 0 on every new screen, the server's count used to run on.
     pl.streak = hit === true ? Math.min((pl.streak || 0) + 1, Number.isInteger(streak) ? streak : Infinity) : 0;
-    if (pl.streak > (pl.best || 0)) { pl.best = pl.streak; pl.ever = Math.max(pl.ever || 0, pl.best); broadcast(); } // ever: the best of the whole game, never reset
+    const gold = goldBonus(pl.run || 0), record = pl.streak > (pl.best || 0);
+    pl.run = hit === true ? (pl.run || 0) + 1 : 0;
+    if (record) { pl.best = pl.streak; pl.ever = Math.max(pl.ever || 0, pl.best); } // ever: the best of the whole game, never reset
+    if (record || goldBonus(pl.run) !== gold) broadcast();
     return send(res, 200, { streak: pl.streak, best: pl.best || 0 });
   }
 
@@ -371,6 +378,7 @@ if (process.argv[2] === '--test') {
   assert.equal(timeBonus(0, 120000, 120000), 0); // a wild guess gets nothing for being fast
   assert.equal(timeBonus(810, -5, 120000), 0);
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(streakBonus), [0, 0, 50, 100, 150, 150]);
+  assert.deepEqual([0, 4, 5, 6, 8, 15, 40].map(goldBonus), [0, 0, 50, 60, 80, 150, 150]);
   assert.equal(maskPrice('Pris: 375.000 kr', 375000), 'Pris: \u2588\u2588\u2588 kr');
   assert.equal(maskPrice('Pris ex moms 1.599.999 DKK\n52.500 km', 1599999), 'Pris ex moms \u2588\u2588\u2588 DKK\n52.500 km');
   const H = '\u2588\u2588\u2588';

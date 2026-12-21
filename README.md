@@ -14,7 +14,7 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 On the phone: join with a first name, bid on the keypad, play the hammer mini game while waiting, then see how close you were.
 
-![Phone screens: join, bid, waiting with the mini game, result with the burning streak banner](docs/phone-flow.jpg)
+![Phone screens: join, bid, waiting with the mini game and a golden hammer, result with the streak and golden hammer bonuses](docs/phone-flow.jpg)
 
 The screenshots use one real listing with the seller left out, and made-up players.
 
@@ -50,7 +50,7 @@ The host key is created on first start and kept in `quiz/.hostkey`. Without the 
 3. When everyone has bid, the price shows 5 seconds after the last bid. Otherwise it shows when time runs out, or when the host moves on.
 4. After the last item, the big screen shows the podium.
 
-While waiting, players can play a mini game: slam the hammer while the needle is in the gold band. Each hit narrows the band and speeds up the needle. A round without points, including a missed bid, resets that player's own record, and their phone and the standings say so. Their longest streak of the whole game is never reset. The big screen shows who holds the record. The mini game never affects the score.
+While waiting, players can play a mini game: slam the hammer while the needle is in the gold band. Each hit narrows the band and speeds up the needle. A round without points, including a missed bid, resets that player's own record, and their phone and the standings say so. Their longest streak of the whole game is never reset. The big screen shows who holds the record. Five hits in a row earn a golden hammer, which pays a bonus if the player's bid scores (see below).
 
 ## Scoring
 
@@ -60,8 +60,9 @@ While waiting, players can play a mini game: slam the hammer while the needle is
 | Closest bid | +250 for the closest bid, and for every bid within 5% of the price |
 | Speed | Up to +100, in proportion to the time left when the bid was placed. Only bids that already score closeness points get it, and a changed bid counts from when it was changed. |
 | In a row | Closest or within 5% on several items in a row: +50 for the 2nd, +100 for the 3rd, +150 from the 4th on. Any other result, or no bid, starts over. |
+| Golden hammer | 5 hits in a row in the mini game: +50 if the bid scores, and +10 for every extra hit, up to +150. A miss or a round without points loses it. It pays once, then takes 5 new hits. Hits carry over from item to item, so a player who bids late can still get there. |
 
-The logic is in `score()`, `timeBonus()` and `streakBonus()` in `server.js`. Run `node server.js --test` to check the scoring and price masking.
+The logic is in `score()`, `timeBonus()`, `streakBonus()` and `goldBonus()` in `server.js`. Run `node server.js --test` to check the scoring and price masking.
 
 ## Items
 

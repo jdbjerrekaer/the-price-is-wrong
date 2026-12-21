@@ -98,6 +98,14 @@ input, textarea, .desc { user-select: text; -webkit-user-select: text; -webkit-t
 @keyframes ember { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
 @keyframes ignite { from { opacity: 0; } }
 @keyframes lick { from { transform: scaleY(.55) skewX(7deg); } to { transform: scaleY(1.08) skewX(-7deg); } }
+/* Golden hammer (goldPill() in shared.js). --at is when it lands. */
+.gh { position: relative; display: inline-flex; align-items: center; gap: .3em; padding: .3em .7em .3em .5em; border-radius: 999px; background: linear-gradient(115deg, #ffc53d 35%, #fff3c4 50%, #ffc53d 65%) 100% 0 / 300% 100%; color: var(--gold-ink); font-weight: 600; white-space: nowrap; box-shadow: 0 0 1em rgb(255 197 61 / .45); }
+.gh b { font-weight: 600; }
+.gh .ic { width: 1.25em; height: 1.25em; transform-origin: 20% 80%; }
+.gh.smash { animation: heatIn 460ms var(--ease) var(--at, 0ms) both, shine 900ms ease-out calc(var(--at, 0ms) + 500ms) both; }
+.gh.smash .ic { animation: whack 520ms var(--ease-io) calc(var(--at, 0ms) + 120ms) both; }
+@keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes whack { 40% { transform: rotate(-38deg); } 65% { transform: rotate(18deg); } }
 /* Endless loops would strobe under the 1ms rule below. */
 @media (prefers-reduced-motion: reduce) { .flames { display: none; } .heat, .heat .ic { animation-iteration-count: 1 !important; } }
 

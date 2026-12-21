@@ -68,6 +68,8 @@ const heat = r => r?.row ? `<span class="heat">${icon('flame')}<b>${r.wins} i tr
   `<i style="left:${Math.random() * 100}%;--x:${(Math.random() - .5) * 8}em;--y:${-2.5 - Math.random() * 5}em;--d:${Math.random() * 900 | 0}ms;--s:${.2 + Math.random() * .3}em"></i>`).join('')}</span>` : '';
 const flames = wins => { const n = 22 + Math.min(wins, 6) * 4; return `<span class="flames" aria-hidden="true">${Array.from({ length: n }, (_, k) =>
   `<i style="left:${(k + Math.random()) / n * 100}%;--s:${1 + Math.random() * .7}em;--h:${1.5 + Math.random() * (.8 + Math.min(wins, 6) * .22)}em;--t:${260 + Math.random() * 320 | 0}ms;--d:${-Math.random() * 600 | 0}ms"></i>`).join('')}</span>`; };
+// The golden hammer from Hammerslag and what it is worth.
+const goldPill = (v, cls = '') => v ? `<span class="gh ${cls}">${icon('hammer')}<b>+${v}</b></span>` : '';
 // Still control glyph for photo prev/next.
 const chev = dir => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'}"/></svg>`;
 // Swap the screen with a View Transition where the browser has one.
