@@ -4,6 +4,8 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 ![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak have their rows catch fire and golden hammers pay out](docs/reveal.gif)
 
+**[Try the demo in your browser](https://jdbjerrekaer.github.io/the-price-is-wrong/)**: three items against five mock players with fixed bids. Nothing to install.
+
 ## Screens
 
 | Lobby | Bidding |
@@ -92,6 +94,7 @@ The server only downloads photos from Facebook's image hosts (`fbcdn.net`). Item
 | `public/shared.js`, `base.css` | Shared helpers, avatars, colours and type |
 | `public/icons.js` | Animated icons, with shapes and motion from Animate UI (Lucide geometry) |
 | `public/vendor/` | Bottom drawer, animated numbers and the keep-awake script |
+| `index.html`, `demo/` | The browser demo on GitHub Pages: runs `server.js` in the page, with mock players and three items |
 | `public/manifest.webmanifest`, `sw.js`, `icon-*.png` | Home screen app setup |
 | `icons/` | Source for the custom hammer icon |
 | `quiz/` | Not in git. Items, photos, host key and settings. |

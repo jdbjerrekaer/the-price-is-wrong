@@ -1,13 +1,13 @@
 /* Shared tokens for host and phone. Baseline: YADL DESIGN.md (dark set: tonal layers, never pure black). */
-@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Semibold.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Open Runde'; src: url(fonts/OpenRunde-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Open Runde'; src: url(fonts/OpenRunde-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Open Runde'; src: url(fonts/OpenRunde-Semibold.woff2) format('woff2'); font-weight: 600; font-display: swap; }
 
 /* Open Runde has no tnum feature, so digits come from a tabular copy (same outlines, equal widths, centred).
    Declared after the full faces: for overlapping unicode-range the last face wins. */
-@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Regular-tnum.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0030-0039; }
-@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Medium-tnum.woff2) format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0030-0039; }
-@font-face { font-family: 'Open Runde'; src: url(/fonts/OpenRunde-Semibold-tnum.woff2) format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: 'Open Runde'; src: url(fonts/OpenRunde-Regular-tnum.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: 'Open Runde'; src: url(fonts/OpenRunde-Medium-tnum.woff2) format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: 'Open Runde'; src: url(fonts/OpenRunde-Semibold-tnum.woff2) format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0030-0039; }
 
 :root {
   color-scheme: dark;

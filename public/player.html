@@ -446,9 +446,10 @@ function joinMount() {
     e.preventDefault();
     const name = input.value.trim();
     if (!name) return nudge();
+    if (f.sent) return; f.sent = true; // a double tap, or AutoFill plus a tap, would join twice and leave a ghost nobody can bid for
     playIcon(f.querySelector('.btn'));
     const [ok, res] = await post('/api/join', { name });
-    if (!ok) { $('#err').textContent = res.error || 'Det gik ikke. Prøv igen.'; return; }
+    if (!ok) { f.sent = false; $('#err').textContent = res.error || 'Det gik ikke. Prøv igen.'; return; }
     me = res; localStorage.setItem('quizMe', JSON.stringify(me)); buzz('success');
     // The last broadcast predates this join; add me so render() doesn't take me for a stale player.
     if (!S.players.some(p => p.pid === me.pid)) S.players.push({ pid: me.pid, name: me.name, score: 0 });
