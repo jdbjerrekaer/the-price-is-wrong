@@ -31,6 +31,7 @@
         ['path', 'd="M5 21h14"']]]],
     check: [['path', 'd="m4 12 5 5L20 6" pathLength="1"', { ...draw, transform: ['scale(1)', 'scale(1.1)', 'scale(1)'] }, { duration: 600 }]],
     // Lucide info. Hover: the i hops once.
+    flame: [['path', 'd="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"']], // moves with CSS (.heat in base.css)
     info: [
       ['circle', 'cx="12" cy="12" r="10"'],
       ['g', '', { transform: ['translateY(0)', 'translateY(-2px)', 'translateY(0.5px)', 'translateY(0)'] }, { duration: 420, easing: 'cubic-bezier(.23,1,.32,1)' }, [

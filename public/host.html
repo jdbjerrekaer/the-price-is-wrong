@@ -169,7 +169,7 @@
     transition-duration: 160ms, 160ms, 160ms, 0s; transition-delay: 0s, 0s, 0s, 160ms; }
   @media (prefers-reduced-motion: reduce) { .swap > *, .swap > .out { filter: none; transform: none; } }
   .rv .listing { display: flex; min-height: 0; flex-direction: column; }
-  .rv.seen .ranks li { animation: none; } /* back from the listing: the bids are already known, no second entrance */
+  .rv.seen .ranks li, .rv.seen .heat, .rv.seen .heat * { animation: none; } .rv.seen .heat i { display: none; } /* back from the listing: the bids are already known, no second entrance */
   .rv .listing .desc { overflow-y: auto; mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); margin-top: 1rem; }
   .rv .listing .desc p { padding-top: 0; }
   .verdict { display: flex; flex-direction: column; min-height: 0; }
@@ -190,7 +190,9 @@
   .tag .ic { width: .95rem; height: .95rem; }
   .ranks li.best { background: color-mix(in srgb, var(--gold) 12%, var(--raised)); }
   .ranks li.best .n { color: var(--gold); }
-  .ranks .hit { color: var(--gold); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+  .ranks .hit { color: var(--gold); font-weight: 600; font-size: 1.05rem; white-space: nowrap; display: flex; align-items: center; gap: .8rem; }
+  .ranks .heat { --at: calc(2300ms + var(--i) * 90ms); }
+  .ranks:has(.heat) { overflow: visible; } /* the embers fly out of the list; fitRanks keeps only whole rows */
   .nobids { display: grid; gap: .35rem; margin-bottom: 1.6rem; padding: 1.4rem 1.6rem; border-radius: calc(var(--r-panel) + .5rem); background: var(--surface); animation: rise 480ms var(--ease) both; animation-delay: 1700ms; }
   .nobids b { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
   .nobids span { color: var(--text-2); font-size: 1.2rem; text-wrap: pretty; }
@@ -480,7 +482,7 @@ function reveal() {
   const q = S.question;
   const rows = S.results.map((r, i) => `<li class="${r.closest ? 'best' : ''}" style="--i:${i}">
       <span class="n">${i + 1}</span>${avatar(S.players.find(p => p.pid === r.pid) || r.name, { size: 38, ring: 'var(--surface)' })}
-      <span class="name">${esc(r.name)}</span><span class="hit">${[r.hit && 'Ramt plet', r.row && `${r.wins} i træk +${r.row}`].filter(Boolean).join(' · ')}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
+      <span class="name">${esc(r.name)}</span><span class="hit">${r.hit ? 'Ramt plet' : ''}${heat(r)}</span><span class="bid">${kr(r.guess)}</span></li>`).join('');
   const facts = [q.condition, q.reduced && 'Sat ned i pris', ...q.details].filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('');
   const listing = `${facts ? `<div class="facts chrome">${facts}</div>` : ''}<div class="desc"><p>${esc(q.description)}</p></div>`;
   // Nobody bid: say so in a card, and fill the space with the listing instead of leaving it empty.
