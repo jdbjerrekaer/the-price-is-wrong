@@ -222,8 +222,9 @@ const server = http.createServer(async (req, res) => {
     if (phase !== 'question' || (pl.guess != null && !pl.changing)) return send(res, 409, { error: 'Ikke muligt nu' });
     if (!Number.isFinite(g) || g < 0 || g > 1e9) return send(res, 400, { error: 'Ugyldigt beløb' });
     pl.guess = g; pl.changing = false; pl.bidAt = Date.now(); pl.lockAt = pl.bidAt + CHANGE_MS; // a changed bid counts from when it was changed
+    send(res, 200, { ok: true, changeFor: CHANGE_MS }); // before the broadcast: the phone needs the answer to draw its bid card
     settle(); broadcast();
-    return send(res, 200, { ok: true, changeFor: CHANGE_MS });
+    return;
   }
 
   // Profile picture: a drawn avatar, or a photo the phone has already shrunk and re-encoded.

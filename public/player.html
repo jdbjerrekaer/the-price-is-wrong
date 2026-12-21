@@ -215,15 +215,18 @@
 
   /* Placed: the bid is a status line; the rest of the wait is the mini game */
   .placed { align-items: center; text-align: center; }
-  /* Your bid as one card: the amount on top, then two equal buttons; when "Ret" runs out, "Se varen igen" takes the full width. */
+  /* Your bid as one card: the amount on top, then one button: "Ret bud" while it can be changed (that shows the item too), then "Se varen igen". */
   .placed .mine { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 12px; border-radius: 22px; background: var(--surface); text-align: left; }
   .placed .mhead { display: flex; align-items: center; gap: 12px; padding: 0 2px; }
   .placed .mhead small { display: block; font-size: 13px; color: var(--text-2); }
   .placed .mhead b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.01em; color: var(--text); font-variant-numeric: tabular-nums; }
   .placed .badge { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--success) 16%, var(--surface)); color: var(--success); }
   .placed .badge .ic { width: 20px; height: 20px; stroke-width: 2.75; }
-  .placed .macts { display: flex; gap: 8px; }
-  .placed .macts button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 12px; margin: 0; border-radius: 12px; background: var(--raised); color: var(--text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+  .placed .macts { display: flex; }
+  .placed .macts button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 12px; margin: 0; border-radius: 12px; background: var(--raised); color: var(--text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+  .placed .macts button[hidden] { display: none; }
+  .placed .macts :is(#more, #change) .ic { width: 18px; height: 18px; margin: 0; flex: none; color: inherit; }
+  .placed .macts .seeit { @starting-style { opacity: 0; transform: scale(0.97); } }
   .placed .macts button:active { transform: scale(0.97); }
   .placed .change small { color: var(--text-3); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .placed .change.gone { opacity: 0; transform: scale(0.9); pointer-events: none; }
@@ -784,7 +787,8 @@ function bidMount() {
     if (!ok) { send.disabled = false; alertMsg(res.error); return; }
     sessionStorage.setItem('bid' + S.qi, bid);
     if (res.changeFor) sessionStorage.setItem('chg' + S.qi, Date.now() + res.changeFor);
-    if (changing) { changing = false; render(true); }
+    // The card may already be up, drawn from a broadcast that overtook this answer: draw it again with the amount and "Ret bud".
+    if (changing || ($('.placed') && !$('#change'))) { changing = false; render(true); }
   };
 }
 function alertMsg(m) { $('#amount').innerHTML = `<span style="font-size:16px;color:var(--danger);letter-spacing:0">${esc(m || 'Det gik ikke. Prøv igen.')}</span>`; setTimeout(() => { $('#amount').innerHTML = '<number-flow id="amt" class="empty" data-kr></number-flow>'; showBid(); }, 1800); }
@@ -904,7 +908,7 @@ function placedView() {
   return `<section class="screen placed pad">
     <div class="mine chrome">
       <div class="mhead"><span class="badge" id="badge">${icon('check')}</span><div><small>Dit bud</small><b>${mine ? kr(+mine) : 'Afgivet'}</b></div></div>
-      <div class="macts"><button type="button" class="seeit" id="more">Se varen igen</button>${changeLeft() > 0 ? '<button type="button" class="change" id="change">Ret bud <small id="chgS"></small></button>' : ''}</div>
+      <div class="macts"><button type="button" class="seeit" id="more" data-anim${changeLeft() > 0 ? ' hidden' : ''}>Se varen igen${icon('eye')}</button>${changeLeft() > 0 ? `<button type="button" class="change" id="change" data-anim>Ret bud <small id="chgS"></small>${icon('pencil')}</button>` : ''}</div>
     </div>
     ${gameHtml()}
     <div class="others" id="others"></div><p id="ocount"></p>
@@ -916,7 +920,7 @@ const changeLeft = () => (+sessionStorage.getItem('chg' + S.qi) || 0) - Date.now
 function changeTick() {
   const b = $('#change'); if (!b) return;
   const left = changeLeft();
-  if (left <= 0) { b.classList.add('gone'); setTimeout(() => b.remove(), 220); return; }
+  if (left <= 0) { b.classList.add('gone'); setTimeout(() => { b.remove(); $('#more').hidden = false; }, 220); return; }
   $('#chgS').textContent = `${Math.ceil(left / 1000)} s`;
 }
 function changeMount() {
