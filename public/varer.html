@@ -39,7 +39,9 @@
   .time { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-radius: var(--r-panel); background: var(--surface); margin-bottom: 32px; }
   .time label { font-weight: 600; }
   .time small { display: block; color: var(--text-2); font-size: 14px; font-weight: 400; }
-  .time select { font: inherit; font-size: 16px; color: var(--text); background: var(--raised); border: 0; border-radius: var(--r-control); padding: 10px 14px; }
+  .time select { font: inherit; font-size: 16px; color: var(--text); border: 0; border-radius: var(--r-control); padding: 10px 40px 10px 14px; appearance: none;
+    background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; }
+  .time option { background: var(--raised); }
   .time.list { margin-top: -20px; flex-wrap: wrap; }
   .time.list p { flex: 1 1 15rem; font-weight: 600; }
   .time.list div { display: flex; gap: 8px; }
