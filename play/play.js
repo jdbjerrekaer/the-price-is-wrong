@@ -304,4 +304,14 @@ function phoneSide() {
 }
 function newCode() { location.reload(); } // a new QR code opened in the same tab
 addEventListener('hashchange', newCode);
-/^[a-z0-9]{6}$/.test(room) ? phoneSide() : hostSide();
+// A phone locks itself, and the game lives in this tab, so a phone can't be the big screen. Tablets can.
+const ON_PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+function sendToComputer() {
+  $('#onPhone').hidden = false;
+  const url = BASE + 'play/', b = $('#share');
+  b.onclick = async () => {
+    if (navigator.share) return navigator.share({ title: 'The Price Is Wrong', url }).catch(() => {}); // closing the share sheet is no error
+    const ok = await navigator.clipboard.writeText(url).then(() => true, () => false); b.firstElementChild.textContent = ok ? 'Linket er kopieret' : 'Kopiér linket fra adresselinjen';
+  };
+}
+/^[a-z0-9]{6}$/.test(room) ? phoneSide() : ON_PHONE ? sendToComputer() : hostSide();

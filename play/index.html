@@ -22,7 +22,7 @@
   .way::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 130% at 50% 0, rgb(255 255 255 / .075), rgb(255 255 255 / .02) 70%); opacity: 0; transition: opacity 260ms var(--ease); }
   .way > * { position: relative; } .way .btn, .way .ic { transition: transform 260ms var(--ease), background-color 260ms var(--ease); }
   /* Icons follow the text beside them: 16 px beside 14 px, and lines as thick as Open Runde Semibold's letters (.129 of the text size), at most 2 px. */
-  .way .ic { width: calc(1em * 16 / 14); height: calc(1em * 16 / 14); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; } .way .ic path { stroke-width: min(.129em, 2px); vector-effect: non-scaling-stroke; }
+  :is(.way, .link) .ic { width: calc(1em * 16 / 14); height: calc(1em * 16 / 14); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; } :is(.way, .link) .ic path { stroke-width: min(.129em, 2px); vector-effect: non-scaling-stroke; }
   /* The real button and the real file input cover the whole card, so a click anywhere, a dropped file and the keyboard all just work. */
   .way > :is(button, input) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .way > :disabled { cursor: default; }
@@ -34,7 +34,7 @@
   .note a { text-decoration-color: var(--text-3); text-decoration-thickness: 1.5px; transition: color 150ms var(--ease), text-decoration-color 150ms var(--ease); }
   .note a { color: var(--text); text-underline-offset: 3px; }
   .link { display: grid; justify-items: center; gap: 14px; text-align: center; }
-  .link h1 { font-size: 30px; line-height: 1.1; } .link p { color: var(--text-2); font-size: 17px; line-height: 1.45; max-width: 32ch; } .link .btn { margin-top: 10px; }
+  .link h1 { font-size: 30px; line-height: 1.1; } .link p { color: var(--text-2); font-size: 17px; line-height: 1.45; max-width: 32ch; text-wrap: balance; } .link .btn { margin-top: 10px; } .link .note { margin-top: 14px; font-size: 15px; }
   .spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--raised); border-top-color: var(--text); animation: spin 900ms linear infinite; margin-bottom: 6px; }
   @keyframes spin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
@@ -83,6 +83,12 @@
   <h1 id="linkTitle">Finder storskærmen…</h1>
   <p id="linkText"></p>
   <button type="button" class="btn" id="retry" hidden>Prøv igen</button>
+</main>
+<main id="onPhone" class="link" hidden>
+  <h1>Åbn siden på en computer</h1>
+  <p>Den skal være storskærm. En telefon går i dvale, og så stopper spillet for alle.</p>
+  <button type="button" class="btn" id="share"><span>Send linket</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></button>
+  <p class="note">Skal du spille med? Så scan QR-koden på storskærmen. Du kan også <a href="../">prøve demoen</a> her.</p>
 </main>
 <!-- Goes into the Items page (public/varer.html) on the website, where the Facebook bookmark can't fetch photos. -->
 <template id="byHand">
@@ -236,6 +242,7 @@ draw = (before => () => {
   $('#goCount').textContent = `${count(items.length)} klar`; $('#go span').textContent = played ? 'Tilbage til spillet' : 'Vis QR-koden';
   drawn();
 })(draw);
+load(); // Safari can run the list page's own load() before this script, and that one never calls drawn()
 </script>
 </template>
 <script>if (/^#[a-z0-9]{6}$/i.test(location.hash)) document.querySelector('#link').hidden = false; // before the slow part</script>
