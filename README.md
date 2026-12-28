@@ -43,7 +43,7 @@ Phones must be on the same network as the computer. The first start creates a `q
 |---|---|---|
 | Big screen | `/host?key=KEY` | The host, on the TV. Space, Enter or the right arrow moves the game on. Left and right step through photos. Click a player for their profile, where you can remove their photo or remove the player. |
 | Phone | `/` | Players. They join with a name, pick an avatar or take a photo, then bid with a number keypad. It can be added to the home screen. |
-| Items | `/varer?key=KEY` | The host. Add listings, drag to reorder, shuffle, remove items not yet shown, and set the time per item. |
+| Items | `/varer?key=KEY` | The host. Add listings, drag to reorder, shuffle, remove items not yet shown, set the time per item, and export or import the whole list. |
 
 The host key is created on first start and kept in `quiz/.hostkey`. Without the key, the host pages and host API refuse.
 
@@ -84,6 +84,8 @@ To add a listing:
 
 The server only downloads photos from Facebook's image hosts (`fbcdn.net`). Items already shown in a running game cannot be moved or removed.
 
+**Export and import:** the Items page can save the whole list as one `.quiz` file, with texts, prices and photos, and load it again on any machine. If there are items not shown yet, you choose between adding to the list and replacing them. Listings already in the list are skipped. The file is gzipped JSON with the photos inside, so opening it does not show the prices.
+
 `import.js` holds the import code the server uses. Run on its own (`node import.js`), it listens on `127.0.0.1:3999` for the same listing data.
 
 ## Files
@@ -91,7 +93,7 @@ The server only downloads photos from Facebook's image hosts (`fbcdn.net`). Item
 | Path | What it is |
 |---|---|
 | `server.js` | Game state, scoring, the API and the static file server |
-| `import.js` | Turns a scraped listing into an item and downloads its photos |
+| `import.js` | Turns a scraped listing into an item and downloads its photos. Packs and unpacks the list file |
 | `public/host.html`, `player.html`, `varer.html` | The three pages |
 | `public/shared.js`, `base.css` | Shared helpers, avatars, colours and type |
 | `public/icons.js` | Animated icons, with shapes and motion from Animate UI (Lucide geometry) |

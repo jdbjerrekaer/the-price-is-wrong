@@ -48,12 +48,12 @@ fs.mkdirSync(QUIZ_DIR, { recursive: true });
 if (!fs.existsSync(QUESTIONS)) fs.writeFileSync(QUESTIONS, '[]\n');
 const questions = JSON.parse(fs.readFileSync(QUESTIONS, 'utf8'));
 const saveQuestions = () => fs.writeFileSync(QUESTIONS, JSON.stringify(questions, null, 2) + '\n');
-const { add: importListing } = require('./import.js');
+const { add: importListing, pack, unpack, savePhotos, LIST_MAX } = require('./import.js');
 // The host key survives restarts, so an open big screen and the "Tilføj til quiz" bookmark keep working.
 const KEY_FILE = path.join(QUIZ_DIR, '.hostkey');
 const HOST_KEY = (() => { try { return fs.readFileSync(KEY_FILE, 'utf8').trim(); } catch { const k = crypto.randomBytes(4).toString('hex'); fs.writeFileSync(KEY_FILE, k); return k; } })();
 // Items already shown in this game keep their place; only the ones still to come can move or go.
-const played = () => phase === 'lobby' ? 0 : qi + 1;
+const played = () => phase === 'lobby' ? 0 : phase === 'final' ? qi : qi + 1; // at the end qi is already past the last item
 // The server downloads the photos itself, so it only fetches from Facebook's image hosts.
 const fbImage = u => { try { const h = new URL(u); return h.protocol === 'https:' && /(^|\.)fbcdn\.net$/.test(h.hostname); } catch { return false; } };
 const lanIp = Object.values(os.networkInterfaces()).flat().find(i => i.family === 'IPv4' && !i.internal)?.address || 'localhost';
@@ -64,7 +64,7 @@ let roundSecs = SECONDS, nextPid = 1, phase = 'lobby', qi = -1, deadline = 0, ro
 const clients = new Set();
 
 function state() {
-  const q = questions[qi];
+  const q = phase === 'final' ? undefined : questions[qi]; // a listing added after the end must not go out with its price
   const showPrice = phase === 'reveal' || phase === 'final';
   return {
     phase, qi, total: questions.length, joinUrl, seconds: phase === 'question' ? roundSecs : SECONDS, // a change mid-round waits for the next item
@@ -340,6 +340,24 @@ const server = http.createServer(async (req, res) => {
       saveQuestions(); broadcast();
       return send(res, 200, { ok: true, message: msg, total: questions.length });
     } catch (e) { return send(res, 502, { error: 'Billederne kunne ikke hentes: ' + e.message }); }
+  }
+
+  // The whole list as one file, photos included. Import adds to the list, or with replace=1 swaps out the items not shown yet.
+  if (req.method === 'GET' && p === '/api/host/export') {
+    let file; try { file = pack(questions); } catch { return send(res, 500, { error: 'Et billede mangler i quiz-mappen, så listen kan ikke eksporteres' }); }
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+    return res.end(file);
+  }
+  if (req.method === 'POST' && p === '/api/host/import') {
+    const file = await readRaw(req, LIST_MAX);
+    try {
+      const list = unpack(file), keep = url.searchParams.get('replace') ? questions.slice(0, played()) : questions, have = new Set(keep.map(q => q.id));
+      const fresh = list.filter(({ item }) => !have.has(item.id) && have.add(item.id));
+      fresh.forEach(x => savePhotos(x.files)); // photos first: if one fails, the list is untouched
+      questions.splice(0, questions.length, ...keep, ...fresh.map(x => x.item));
+      saveQuestions(); broadcast();
+      return send(res, 200, { ok: true, added: fresh.length, skipped: list.length - fresh.length });
+    } catch (e) { return send(res, 400, { error: e.message }); }
   }
 
   if (req.method === 'POST' && p.startsWith('/api/host/')) {

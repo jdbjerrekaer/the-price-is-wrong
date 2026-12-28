@@ -22,6 +22,7 @@
   .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .bar h2 { font-size: 20px; }
   .btn.small { min-height: 40px; padding: 0 16px; font-size: 15px; }
+  .btn.ghost:disabled { color: var(--text-3); }
   ol { list-style: none; padding: 0; display: grid; gap: 6px; }
   li { display: grid; grid-template-columns: 28px 56px 1fr auto; align-items: center; gap: 14px; padding: 8px 10px 8px 12px; border-radius: var(--r-panel); background: var(--surface); cursor: grab; transition: background-color 150ms var(--ease), opacity 150ms var(--ease); }
   li:focus-visible { outline-offset: 0; }
@@ -39,6 +40,15 @@
   .time label { font-weight: 600; }
   .time small { display: block; color: var(--text-2); font-size: 14px; font-weight: 400; }
   .time select { font: inherit; font-size: 16px; color: var(--text); background: var(--raised); border: 0; border-radius: var(--r-control); padding: 10px 14px; }
+  .time.list { margin-top: -20px; flex-wrap: wrap; }
+  .time.list p { flex: 1 1 15rem; font-weight: 600; }
+  .time.list div { display: flex; gap: 8px; }
+  .ask { margin: auto; width: min(26rem, 90vw); padding: 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--text); font: inherit; box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+  .ask::backdrop { background: rgb(0 0 0 / .72); }
+  .ask h3 { font-size: 22px; font-weight: 600; }
+  .ask p { margin-top: 8px; color: var(--text-2); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  .ask form { display: grid; gap: 8px; margin-top: 20px; }
+  .ask .btn { min-height: 48px; font-size: 16px; }
   .hint { color: var(--text-3); font-size: 14px; margin-top: 12px; }
 </style>
 </head>
@@ -53,10 +63,16 @@
     <p><b>Træk knappen op i bogmærkelinjen.</b> Åbn en annonce på Facebook Marketplace i Chrome, og klik på bogmærket. Annoncen kommer sidst i listen.</p>
   </div>
   <div class="time"><label for="secs">Tid pr. vare<small>Gælder fra næste vare</small></label><select id="secs"><option value="30">30 sek.</option><option value="60">1 min.</option><option value="90">1½ min.</option><option value="120">2 min.</option><option value="180">3 min.</option><option value="300">5 min.</option><option value="600">10 min.</option></select></div>
+  <div class="time list"><p>Listen som fil<small>Alle varer med priser og billeder</small></p><div><button class="btn ghost small" id="import" type="button">Importér</button><button class="btn ghost small" id="export" type="button">Eksportér</button></div><input type="file" id="file" accept=".quiz" hidden></div>
   <div class="bar"><h2>Rækkefølge</h2><button class="btn ghost small" id="shuffle" type="button">Bland</button></div>
   <ol id="list"></ol>
   <p class="hint">Træk en vare for at flytte den, eller vælg den og brug Alt + pil op/ned. Viste varer ligger fast.</p>
 </main>
+<dialog class="ask" id="ask" aria-labelledby="askTitle">
+  <h3 id="askTitle">Tilføj eller erstat?</h3>
+  <p id="askText"></p>
+  <form method="dialog"><button class="btn" value="add">Føj til listen</button><button class="btn ghost" value="replace">Erstat listen</button><button class="btn ghost" value="">Annullér</button></form>
+</dialog>
 <script src="/shared.js"></script>
 <script>
 const KEY = new URLSearchParams(location.search).get('key');
@@ -74,6 +90,7 @@ async function load() {
   items = r.items; played = r.played; draw();
 }
 function draw() {
+  $('#export').disabled = $('#shuffle').disabled = !items.length;
   $('#lead').textContent = `${items.length} varer${played ? `, ${played} vist` : ''}`;
   $('#list').innerHTML = items.map((q, i) => `<li data-id="${esc(q.id)}" class="${i < played ? 'done' : ''}" ${i < played ? '' : 'draggable="true" tabindex="0"'}>
     <span class="n">${i + 1}</span>${q.image ? `<img src="${q.image}" alt="" draggable="false">` : '<img alt="">'}
@@ -121,6 +138,35 @@ $('#shuffle').onclick = () => {
   const rest = items.slice(played);
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
   save([...items.slice(0, played), ...rest]);
+};
+
+// The whole list as one file. Neither message nor dialog ever shows a price: the host may be playing too.
+const count = n => `${n} ${n === 1 ? 'vare' : 'varer'}`;
+const busy = async (b, f) => { b.disabled = true; try { await f(); } catch { toast('Det gik galt. Kører spillet stadig, og er filen under 200 MB?', false); } b.disabled = false; };
+$('#export').onclick = e => busy(e.target, async () => {
+  const r = await fetch(`/api/host/export?key=${KEY}`);
+  if (!r.ok) return toast((await r.json()).error, false);
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await r.blob()), download: `the-price-is-wrong-${new Date().toLocaleDateString('sv')}.quiz` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(`Eksporteret: ${count(items.length)} i ${a.download}`, true);
+});
+$('#import').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const f = e.target.files[0], left = items.length - played, ask = $('#ask'); e.target.value = ''; // so the same file can be picked again
+  if (!f) return;
+  let how = 'add';
+  if (left > 0) {
+    $('#askText').textContent = `Du er ved at importere ${f.name}. Hvis du erstatter listen, fjernes ${left === 1 ? 'den vare' : `de ${left} varer`}, der ikke er vist endnu. Eksportér listen først, hvis du vil gemme den.`;
+    ask.returnValue = ''; ask.showModal();
+    how = await new Promise(done => ask.addEventListener('close', () => done(ask.returnValue), { once: true }));
+    if (!how) return;
+  }
+  busy($('#import'), async () => {
+    toast('Importerer…', true);
+    const r = await fetch(`/api/host/import?key=${KEY}${how === 'replace' ? '&replace=1' : ''}`, { method: 'POST', body: f }).then(r => r.json());
+    toast(r.ok ? `Importeret: ${count(r.added)}${r.skipped ? `. ${count(r.skipped)} var der i forvejen` : ''}` : r.error, r.ok);
+    load();
+  });
 };
 
 // The bookmarklet: runs on a Facebook listing in the host's own logged-in Chrome and comes back here with the listing in the #hash.
