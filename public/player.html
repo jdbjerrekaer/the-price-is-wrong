@@ -158,6 +158,8 @@
   .amount #amt::part(suffix) { font-size: 20px; color: var(--text-2); font-weight: 500; letter-spacing: 0; }
   .amount.shake { animation: shake 320ms var(--ease); }
   @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  .slam, .keys button, #send { position: relative; }
+  .tick { position: absolute; inset: 0; opacity: 0; } .tick input { position: absolute; width: 1px; height: 1px; margin: 0; }
   .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .keys button { height: clamp(46px, 7dvh, 58px); border-radius: var(--r-panel); background: var(--surface); font-size: 24px; font-weight: 500; display: grid; place-items: center; transition: background-color 100ms var(--ease), transform 100ms var(--ease); }
   .keys button:active { background: var(--raised); transform: scale(.98); }
@@ -378,6 +380,7 @@ let S = null, me = JSON.parse(localStorage.getItem('quizMe') || 'null'), shownKe
 // Haptics: one small vocabulary, only where a touch means something (a key, a bid landing, a hit, the clock running out).
 // Android Chrome has navigator.vibrate. iOS Safari has none on purpose; toggling a hidden <input type=checkbox switch>
 // gives one system tick there, and only inside a tap. Progressive enhancement: nothing depends on it.
+// Since iOS 26.5 a toggle from code is silent; only a finger's own tap ticks. tapTick() covers those buttons.
 const HAPTIC = { tick: 8, select: 10, tap: 14, thud: 32, success: [18, 60, 28], warn: [12, 40, 12], error: [30, 50, 30, 50, 30], win: [30, 60, 30, 60, 70] };
 let iosSwitch;
 function buzz(p) {
@@ -393,6 +396,14 @@ function buzz(p) {
   iosSwitch.click();
   const n = Math.min(Array.isArray(v) ? Math.ceil(v.length / 2) : 1, 3);
   for (let k = 1; k < n; k++) setTimeout(() => iosSwitch.click(), k * 110);
+}
+// iPhone: lay a see-through label with a hidden switch over a button, so the tap itself toggles the switch and ticks.
+function tapTick(sel) {
+  if (navigator.vibrate || !navigator.maxTouchPoints || !('switch' in HTMLInputElement.prototype)) return;
+  for (const b of document.querySelectorAll(sel)) {
+    b.insertAdjacentHTML('afterbegin', '<label class="tick" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>'); // first: .btn looks at its last child
+    b.querySelector('.tick input').onclick = e => e.stopPropagation(); // the switch's own click would press the button twice
+  }
 }
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 $('#offline').innerHTML = `${icon('wifi-off')}Forbinder igen…`;
@@ -686,6 +697,7 @@ function gameMount() {
   // The whole game area is the tap target; the button keeps it reachable by keyboard.
   $('#game').onpointerdown = e => { if (e.button === 0) slam(e); };
   $('#padBtn').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') slam(e); };
+  tapTick('#padBtn');
   newRound();
 }
 
@@ -730,6 +742,7 @@ function key(k) {
 }
 function bidMount() {
   bid = changing ? sessionStorage.getItem('bid' + S.qi) || '' : ''; showBid();
+  tapTick('#keys button, #send');
   $('#keys').onclick = e => { const b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); };
   // Key preview balloon on press (not for delete, like iOS).
   const pop = document.querySelector('.keypop') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'keypop', ariaHidden: 'true' }));
