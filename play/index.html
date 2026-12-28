@@ -46,7 +46,11 @@
   }
   .way:active { transform: none; } .way:active .btn { transform: scale(.98); }
   @media (prefers-reduced-motion: reduce) { .way, .way .btn, .way .ic { transform: none !important; } }
-  #tv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--canvas); }
+  /* While the card turns into the form (play.js, morph): the moving shape at the back, then this page, then the see-through list page. */
+  .shape { position: fixed; z-index: 0; border-radius: 22px; background: var(--surface); }
+  .morph #start { position: relative; z-index: 1; } .morph .tv { z-index: 2; background: transparent; }
+  .morph .way:has(#make) { background: none; box-shadow: none; transition: none; } .morph .way::before { opacity: 0; transition: none; }
+  .tv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--canvas); }
 </style>
 </head>
 <body>
@@ -83,6 +87,9 @@
 <template id="byHand">
 <style>
   main { padding-bottom: 140px; }
+  .morph, .morph :is(body, .mine) { background: transparent; }
+  #home { margin: 0 0 20px -6px; padding: 0 18px 0 14px; } body:not(.fromstart) #home, .fromstart .eyebrow { display: none; }
+  #home .ic { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--ease); }
   .empty :is(.eyebrow, .time:not(.list), .bar, .hint, #list, #export) { display: none; }
   body:not(.empty) #mAdd { background: var(--raised); color: var(--text); } /* then the way on is the main button */
   .mine .ic, .go .ic { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
@@ -113,10 +120,11 @@
     .mine :is(input:not([type=file]), textarea):hover, .time select:hover { background-color: #2c2d32; }
     .thumbs button:hover span { background: var(--danger); color: var(--canvas); }
     .btn:not(.ghost, :disabled):hover { background: #fff; } body:not(.empty) #mAdd:not(:disabled):hover, .btn.ghost:not(:disabled):hover { background: #3a3b42; }
-    #mAdd:hover .ic { transform: rotate(90deg); } #go:hover .ic { transform: translateX(3px); }
+    #home:hover .ic { transform: translateX(-3px); } #mAdd:hover .ic { transform: rotate(90deg); } #go:hover .ic { transform: translateX(3px); }
     .go p button:hover, .eyebrow a:hover { color: var(--gold) !important; }
   }
 </style>
+<button type="button" class="btn ghost small" id="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Tilbage</button>
 <form class="mine" id="mine" novalidate autocomplete="off">
   <div class="shots" id="shots"><div><b>Vælg billeder</b><br><small>Træk dem herind, eller kopiér et billede og sæt det ind</small></div><input type="file" id="pics" accept="image/*,.heic,.heif" multiple title="" aria-label="Vælg billeder"></div>
   <div class="thumbs" id="thumbs"></div><small>Træk billederne i den rækkefølge, de skal vises.</small>
@@ -130,7 +138,8 @@
 </form>
 <div class="go"><div><p><b id="goCount"></b><button type="button" id="goSave">Eksportér listen</button>, hvis du vil bruge den igen.</p><a class="btn" id="go" href="/host"><span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
 <script>
-document.querySelector('.add').after($('#mine'));
+document.querySelector('.add').after($('#mine')); document.querySelector('main').prepend($('#home')); $('#home').onclick = () => parent.goHome();
+var drawn, ready = new Promise(r => { drawn = r; });
 let drag = null, shots = []; // { blob, url }
 const drawShots = () => { drag = null; $('#thumbs').innerHTML = shots.map((s, i) => `<div tabindex="0" role="group" aria-label="Billede ${i + 1} af ${shots.length}. Flyt det med piletasterne."><img src="${s.url}" alt="" draggable="false"><button type="button" aria-label="Fjern billede ${i + 1}"><span aria-hidden="true">&times;</span></button></div>`).join(''); };
 // Every photo is redrawn as a JPEG of at most 1600 px: smaller, one format, and without the place it was taken.
@@ -191,9 +200,12 @@ $('#thumbs').onpointerup = $('#thumbs').onpointercancel = letGo;
 const kroner = s => Math.round(s.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '').replace(/[.,](\d{1,2})$/, 'd$1').replace(/[.,]/g, '').replace('d', '.'));
 $('#mPrice').onblur = e => { const n = kroner(e.target.value); if (n) e.target.value = n.toLocaleString('da-DK'); };
 const base64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
+const typed = () => ['#mTitle', '#mPrice', '#mText'].some(s => $(s).value.trim());
+function half() { return !!(reading || shots.length || typed()); }
+function idle() { return !items.length && !half(); }
 // Leaving with a half-made item would lose it.
 document.addEventListener('click', e => {
-  if (!e.target.closest('a[href^="/host"]') || !(reading || shots.length || $('#mTitle').value.trim() || $('#mPrice').value.trim() || $('#mText').value.trim())) return;
+  if (!e.target.closest('a[href^="/host"]') || !half()) return;
   e.preventDefault(); e.stopPropagation();
   $('#mNo').textContent = 'Føj varen til listen først, eller ryd felterne.'; $('#mAdd').focus(); $('#mine').scrollIntoView({ block: 'center' });
 }, true);
@@ -222,6 +234,7 @@ draw = (before => () => {
   document.body.classList.toggle('empty', !items.length); document.querySelector('h1').textContent = items.length ? 'Varer' : 'Lav din liste';
   if (!items.length) $('#lead').textContent = 'Et billede, et navn og prisen er nok. Lav listen, før gæsterne kommer: Priserne kan ses, mens du skriver.';
   $('#goCount').textContent = `${count(items.length)} klar`; $('#go span').textContent = played ? 'Tilbage til spillet' : 'Vis QR-koden';
+  drawn();
 })(draw);
 </script>
 </template>

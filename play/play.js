@@ -147,23 +147,56 @@ function openRoom(code) {
     start();
   });
 }
-async function show(file) {
-  const html = await page(file);
+// Fetched once, ahead of the click that needs it. A failed fetch is forgotten, so the next click tries again.
+const once = {};
+const ahead = (key, get) => once[key] ??= get().catch(e => { delete once[key]; throw e; });
+const server = () => ahead('server', startServer), pageOf = file => ahead(file, () => page(file));
+const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+const roomOpen = () => ahead('room', () => openRoom(code));
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Puts a host page on top. It fades in over what was there; `quiet` leaves that to the caller.
+async function show(file, quiet) {
+  const html = await pageOf(file);
+  if (file === 'host.html') await roomOpen(); // no QR code before phones can use it
   frameStreams.forEach(f => f()); frameStreams = [];
-  $('#tv')?.remove();
-  const f = Object.assign(document.createElement('iframe'), { id: 'tv', title: 'Storskærm', allow: 'fullscreen; autoplay' });
+  const old = $('#tv'); old?.removeAttribute('id');
+  const f = Object.assign(document.createElement('iframe'), { id: 'tv', className: 'tv', title: 'Storskærm', allow: 'fullscreen; autoplay' });
   window.wireFrame = win => {
     wire(win, host); watchPhotos(win.document, host);
     // The two host pages link to each other by address; here that means swapping the frame.
-    win.document.addEventListener('click', e => { const to = /^\/(host|varer)\b/.exec(e.target.closest?.('a')?.getAttribute('href') || ''); if (to) { e.preventDefault(); show(to[1] + '.html'); } });
+    win.document.addEventListener('click', e => { const to = /^\/(host|varer)\b/.exec(e.target.closest?.('a')?.getAttribute('href') || ''); if (to) { e.preventDefault(); show(to[1] + '.html').catch(err => { win.toast?.(err.message, false); win.scrollTo(0, 0); }); } });
   };
   f.srcdoc = html.replace("new URLSearchParams(location.search).get('key')", `'${KEY}'`)
     .replace("|\\/$/g, ''))}", "|\\/$/g, '')).replace('/', '/<wbr>')}") // the web address is long: one break, after the site's name
     .replace('</a> fra Marketplace', '</a>').replace('Rigtige annoncer fra Facebook Marketplace. ', '') // the list may be home-made
     .replace('<head>', '<head><script>parent.wireFrame(window)<\/script><style>.add { display: none !important; } .url { font-size: 1.6rem !important; white-space: nowrap; }</style>'); // the Facebook bookmark needs the local server to fetch photos
   if (file === 'varer.html') f.srcdoc = f.srcdoc.replace('</body>', () => $('#byHand').innerHTML + '</body>');
-  f.onload = () => f.contentWindow.focus();
-  document.body.append(f);
+  f.style.opacity = 0;
+  const loaded = new Promise(done => { f.onload = done; });
+  document.body.append(f); await loaded;
+  if (!quiet) { await f.animate({ opacity: [0, 1] }, { duration: CALM ? 0 : 280, easing: 'ease-out' }).finished; f.contentWindow.focus(); }
+  f.style.opacity = ''; old?.remove();
+}
+// The "make a list" card grows into the form on the list page, and shrinks back again. The list page lies on top, see-through meanwhile.
+async function morph(opening) {
+  const f = $('#tv'), doc = f.contentDocument, start = $('#start'), card = $('#make').parentElement, form = doc.querySelector('#mine');
+  start.hidden = f.hidden = false;
+  if (!CALM) {
+    start.inert = f.inert = true; f.style.opacity = '';
+    const spot = (el, edge) => { const b = el.getBoundingClientRect(); return { left: `${b.x}px`, top: `${b.y}px`, width: `${b.width}px`, height: `${b.height}px`, boxShadow: `inset 0 0 0 1px rgb(255 255 255 / ${edge})` }; };
+    const path = [spot(card, .08), spot(form, 0)], shape = Object.assign(document.createElement('div'), { className: 'shape' }), ease = 'cubic-bezier(0.32, 0.72, 0, 1)';
+    start.before(shape); document.body.classList.add('morph'); doc.documentElement.classList.add('morph');
+    const here = [start.firstElementChild, ...card.querySelectorAll(':scope > :not(button)'), $('#drop'), ...start.querySelectorAll('.note')];
+    const there = [...form.parentElement.children].flatMap(el => el === form ? [...form.children] : el).concat(doc.querySelector('.go'));
+    const out = els => els.map(el => el.animate({ opacity: [1, 0] }, { duration: 140, easing: 'ease-out', fill: 'both' }));
+    const into = els => els.map((el, i) => el.animate({ opacity: [0, 1], transform: ['translateY(12px)', 'none'] }, { duration: 360, delay: 60 + Math.min(i, 12) * 13, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' }));
+    const moves = [shape.animate(opening ? path : path.reverse(), { duration: 480, easing: ease, fill: 'both' }), ...out(opening ? here : there), ...into(opening ? there : here)];
+    await Promise.all(moves.map(m => m.finished));
+    document.body.classList.remove('morph'); doc.documentElement.classList.remove('morph'); moves.forEach(m => m.cancel()); shape.remove();
+    start.inert = f.inert = false;
+  }
+  f.style.opacity = ''; start.hidden = opening; f.hidden = !opening;
+  opening ? f.contentWindow.focus() : $('#make').focus({ focusVisible: false });
 }
 function hostSide() {
   $('#start').hidden = false;
@@ -173,28 +206,37 @@ function hostSide() {
   if (matchMedia('(hover: none)').matches) $('#hint').textContent = '';
   for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, () => drop.classList.add('over'));
   for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, () => drop.classList.remove('over'));
+  joinUrl = `${BASE}play/#${code}`;
+  for (const get of [server, () => pageOf('varer.html'), () => pageOf('host.html')]) get().catch(() => {}); // the click reports what still fails
+  window.goHome = () => morph(false); // the list page's back button. The page is only hidden, so nothing on it is lost
   // `file`: a saved list. Without one, the Items page opens so the host can make a list.
   async function open(file) {
-    const which = file ? 'pick' : 'make';
-    $('#err').hidden = true; busy(which, file ? 'Læser listen…' : 'Åbner…');
+    const which = file ? 'pick' : 'make', list = $('#tv')?.contentWindow;
+    $('#err').hidden = true;
+    if (!file && list) return morph(true);
+    const slow = later(250, () => busy(which, file ? 'Læser listen…' : 'Åbner…')); input.disabled = make.disabled = true;
+    const ready = () => { clearTimeout(slow); busy(); };
     try {
+      if (list?.half()) throw new Error('Du er i gang med en vare på din liste. Føj den til listen først, eller ryd felterne.');
       if (!window.Peer || !window.RTCPeerConnection) throw new Error('Siden kunne ikke hente det hele. Tjek internettet, og genindlæs siden.');
-      await startServer().catch(() => { throw new Error('Spillet kunne ikke hentes. Tjek internettet, og prøv igen.'); });
+      await Promise.all([server(), pageOf(file ? 'host.html' : 'varer.html')]).catch(() => { throw new Error('Spillet kunne ikke hentes. Tjek internettet, og prøv igen.'); });
+      roomOpen().catch(() => {}); // takes a second or so: under way while the list is made
       if (file) {
         const r = await host.request('POST', `/api/host/import?key=${KEY}`, {}, await file.arrayBuffer()), res = JSON.parse(r.body);
         if (!res.ok) throw new Error(`${res.error}. Vælg en fil, der ender på .quiz.`);
-        busy(which, 'Åbner spillet…');
+        if (list && !list.idle()) { ready(); await list.load(); list.toast('Varerne fra filen er lagt til din liste.', true); await morph(true); } // the host already made items: show that they are mixed
+        else { await show('host.html'); $('#start').hidden = true; ready(); }
+      } else {
+        await show('varer.html', true);
+        const f = $('#tv'); f.contentDocument.body.classList.add('fromstart'); await f.contentWindow.ready;
+        ready(); await morph(true);
       }
-      const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
-      joinUrl = `${BASE}play/#${code}`;
-      await openRoom(code);
-      await show(file ? 'host.html' : 'varer.html');
-      $('#start').hidden = true;
-      // The game lives in this tab, so closing it takes a confirmation, and the computer stays awake.
-      addEventListener('beforeunload', e => e.preventDefault());
+      if (once.guard) return; once.guard = true;
+      // The game lives in this tab, so closing it takes a confirmation (an empty list is no loss), and the computer stays awake.
+      addEventListener('beforeunload', e => { if (!$('#tv')?.contentWindow.idle?.()) e.preventDefault(); });
       const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
       awake(); document.addEventListener('visibilitychange', awake);
-    } catch (e) { $('#err').textContent = e.message; $('#err').hidden = false; busy(); }
+    } catch (e) { ready(); $('#err').textContent = e.message; $('#err').hidden = false; }
   }
   make.onclick = () => open();
   input.onchange = () => { const file = input.files[0]; input.value = ''; if (file) open(file); };
