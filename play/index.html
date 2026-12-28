@@ -16,11 +16,11 @@
   h1 { font-size: clamp(34px, 6vw, 52px); letter-spacing: -.035em; line-height: 1.02; }
   .lead { margin-top: 14px; color: var(--text-2); font-size: 18px; line-height: 1.45; }
   .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-  .way { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: 28px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 0 0 rgb(0 0 0 / 0); transition: transform 260ms var(--ease), box-shadow 260ms var(--ease); }
+  .way { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: 28px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 260ms var(--ease); }
   .way h2 { font-size: 24px; } .way p { margin: 8px 0 28px; color: var(--text-2); font-size: 16px; line-height: 1.45; }
   /* The hover light: a gradient can't fade, its layer can. */
   .way::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 130% at 50% 0, rgb(255 255 255 / .075), rgb(255 255 255 / .02) 70%); opacity: 0; transition: opacity 260ms var(--ease); }
-  .way > * { position: relative; } .way .btn, .way .ic { transition: transform 260ms var(--ease), background-color 260ms var(--ease); }
+  .way > * { position: relative; } .way .btn { transition: transform 260ms var(--ease), background-color 260ms var(--ease); }
   .way .ic { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
   /* The real button and the real file input cover the whole card, so a click anywhere, a dropped file and the keyboard all just work. */
   .way > :is(button, input) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -38,14 +38,13 @@
   @keyframes spin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
   @media (hover: hover) and (pointer: fine) {
-    .way:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--line-2), 0 14px 32px rgb(0 0 0 / .35); }
+    .way:hover { box-shadow: inset 0 0 0 1px var(--line-2); } /* light only: nothing moves or grows on hover */
     .way:hover::before { opacity: 1; }
-    .way:hover .btn { transform: scale(1.02); } .way:hover .btn.ghost { background: #37383f; }
-    .way:hover #makeLook .ic { transform: rotate(90deg); } .way:hover #pick .ic { transform: translateY(-2px); }
+    .way:hover .btn.ghost { background: #37383f; }
     .note a:hover { color: var(--gold); text-decoration-color: currentColor; }
   }
-  .way:active { transform: none; } .way:active .btn { transform: scale(.98); }
-  @media (prefers-reduced-motion: reduce) { .way, .way .btn, .way .ic { transform: none !important; } }
+  .way:active .btn { transform: scale(.98); }
+  @media (prefers-reduced-motion: reduce) { .way .btn { transform: none !important; } }
   /* While the card turns into the form (play.js, morph): the moving shape at the back, then this page, then the see-through list page. */
   .shape { position: fixed; z-index: 0; border-radius: 22px; background: var(--surface); }
   .morph #start { position: relative; z-index: 1; } .morph .tv { z-index: 2; background: transparent; }
