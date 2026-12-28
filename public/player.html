@@ -158,8 +158,8 @@
   .amount #amt::part(suffix) { font-size: 20px; color: var(--text-2); font-weight: 500; letter-spacing: 0; }
   .amount.shake { animation: shake 320ms var(--ease); }
   @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
-  .slam, .keys button, #send { position: relative; }
-  .tick { position: absolute; inset: 0; opacity: 0; } .tick input { position: absolute; width: 1px; height: 1px; margin: 0; }
+  .game, .keys button, #send { position: relative; } /* not .slam: its label covers the whole game area, which is the hammer's tap target */
+  .tick { position: absolute; inset: 0; z-index: 1; opacity: 0; } .tick input { position: absolute; width: 1px; height: 1px; margin: 0; }
   .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .keys button { height: clamp(46px, 7dvh, 58px); border-radius: var(--r-panel); background: var(--surface); font-size: 24px; font-weight: 500; display: grid; place-items: center; transition: background-color 100ms var(--ease), transform 100ms var(--ease); }
   .keys button:active { background: var(--raised); transform: scale(.98); }
