@@ -50,7 +50,6 @@
   .err { min-height: 22px; margin-top: 8px; color: var(--danger); font-size: 14px; }
   .join .cta { margin-top: auto; border-radius: 999px; }
   .join .btn { width: 100%; }
-  .join .btn .ic { width: 20px; height: 20px; }
   /* Disabled, the button lets taps through to its plain wrapper: iOS keeps the keyboard up for a tap on a non-focusable element. */
   .join .btn:disabled { color: var(--text-2); pointer-events: none; }
   .join .btn:disabled .ic { display: none; }
@@ -111,7 +110,7 @@
   .slam .pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--raised); transition: background 200ms, transform 300ms var(--ease); }
   .slam .pips i.on { background: var(--gold); transform: scale(1.15); }
   .slam .gh { font-size: 19px; animation: heatIn 380ms var(--ease) both, shine 900ms ease-out 300ms both; }
-  .game .slam .gh .ic { width: 1.2em; height: 1.2em; color: inherit; stroke-width: 2; filter: none; animation: none; }
+  .game .slam .gh .ic { width: calc(1em * 16 / 14); height: calc(1em * 16 / 14); color: inherit; stroke-width: 2.71; filter: none; animation: none; }
   .slam .big { position: relative; display: grid; }
   .slam.gold .big > .ic { color: var(--gold); filter: drop-shadow(0 0 14px rgb(255 197 61 / .65)); }
   .slam .half { position: absolute; inset: 0; color: var(--gold); pointer-events: none; }
@@ -126,6 +125,7 @@
   .verdict span { display: inline-block; animation: in 220ms var(--ease) both; }
   @media (max-height: 740px) { .game { gap: 12px; } .meter { height: 60px; } .verdict { margin-top: 24px; } .slam { gap: 6px; } .slam .big .ic { width: 64px; height: 64px; } .slam .ghs { gap: 6px; height: 66px; } }
   .install { margin-top: auto; padding: 12px 14px; border-radius: var(--r-panel); background: var(--surface); color: var(--text-2); font-size: 13px; text-align: left; display: flex; gap: 10px; align-items: flex-start; }
+  .install .ic { stroke-width: 2.71; }
   .install b { color: var(--text); font-weight: 600; }
 
   /* Bid: listing photos on top, bid sheet below (live-auction pattern) */
@@ -138,7 +138,7 @@
   .track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; scroll-snap-stop: always; }
   .photos .top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 12px) 16px 28px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(rgb(0 0 0 / .55), transparent); pointer-events: none; }
   .pnav { position: absolute; top: 50%; translate: 0 -50%; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgb(17 18 20 / .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--text); transition: opacity 200ms var(--ease), transform 120ms var(--ease); }
-  .pnav .ic { width: 20px; height: 20px; }
+  .pnav .ic { width: 20px; height: 20px; stroke-width: 2.25; }
   .pnav.prev { left: 10px; } .pnav.next { right: 10px; }
   .pnav:active { transform: scale(0.94); }
   .pnav:disabled { opacity: 0; pointer-events: none; }
@@ -151,7 +151,7 @@
   .head h2 { font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .more { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raised); font-size: 14px; font-weight: 500; transition: transform 150ms var(--ease); }
   .more:active { transform: scale(.98); }
-  #more .ic { width: 16px; height: 16px; margin: 0 6px 0 -4px; color: var(--text-2); }
+  #more .ic { margin: 0 6px 0 -4px; color: var(--text-2); }
   .amount { display: flex; align-items: center; justify-content: center; gap: 6px; height: 64px; margin: 10px 0 8px; font-weight: 600; letter-spacing: -0.035em; }
   .amount #amt { font-size: var(--fs, 52px); line-height: 1; transition: font-size 150ms var(--ease); }
   .amount #amt.empty { color: var(--text-3); }
@@ -162,14 +162,13 @@
   .keys button { height: clamp(46px, 7dvh, 58px); border-radius: var(--r-panel); background: var(--surface); font-size: 24px; font-weight: 500; display: grid; place-items: center; transition: background-color 100ms var(--ease), transform 100ms var(--ease); }
   .keys button:active { background: var(--raised); transform: scale(.98); }
   .keys .alt { background: transparent; color: var(--text-2); font-size: 18px; }
-  .keys .alt .ic { width: 24px; height: 24px; }
+  .keys .alt .ic { width: 24px; height: 24px; stroke-width: 2; }
   /* iOS-style key preview: the pressed key grows into a balloon above the finger. Enter 140ms, exit faster. */
   .keypop { position: fixed; z-index: 30; pointer-events: none; display: grid; place-items: center; width: 76px; height: 92px; border-radius: 16px; background: var(--raised); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / .5), inset 0 0 0 1px var(--line-2); font-size: 44px; font-weight: 600; opacity: 0; transform: translateY(10px) scale(.7); filter: blur(4px); transform-origin: 50% 100%; transition: opacity 90ms var(--ease), transform 90ms var(--ease), filter 90ms var(--ease); }
   .keypop.on { opacity: 1; transform: none; filter: none; transition-duration: 140ms; }
   .keypop.small { font-size: 30px; letter-spacing: -0.02em; }
   .dock { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
   .dock .btn { flex: 1; min-height: 56px; }
-  .dock .btn .ic { width: 20px; height: 20px; }
   .ring { position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
   .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
   .ring circle { fill: none; stroke-width: 7; }
@@ -205,7 +204,7 @@
   .dphotos button:active { transform: scale(.97); }
   .dphotos img { display: block; height: 220px; width: auto; max-width: 78vw; object-fit: cover; outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; -webkit-user-drag: none; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; color: var(--text-2); font-size: 14px; }
-  .meta .ic { color: var(--text-3); }
+  .meta .ic { color: var(--text-3); stroke-width: 1.76; }
   .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
   .facts span { padding: 5px 11px; border-radius: 999px; background: var(--raised); font-size: 13px; font-weight: 500; }
   .details .desc { margin-top: 18px; white-space: pre-line; color: var(--text-2); font-size: 15px; line-height: 1.55; }
@@ -225,7 +224,7 @@
   .placed .macts { display: flex; }
   .placed .macts button { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 12px; margin: 0; border-radius: 12px; background: var(--raised); color: var(--text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
   .placed .macts button[hidden] { display: none; }
-  .placed .macts :is(#more, #change) .ic { width: 18px; height: 18px; margin: 0; flex: none; color: inherit; }
+  .placed .macts :is(#more, #change) .ic { stroke-width: 2.71; margin: 0; color: inherit; }
   .placed .macts .seeit { @starting-style { opacity: 0; transform: scale(0.97); } }
   .placed .macts button:active { transform: scale(0.97); }
   .placed .change small { color: var(--text-3); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -271,7 +270,7 @@
   .res .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 13 14 / .3), transparent 22%, transparent 34%, rgb(12 13 14 / .7) 62%, rgb(12 13 14 / .94)); }
   .res .sold { position: absolute; left: 20px; right: 20px; bottom: 36px; z-index: 1; }
   .res .sold .lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: rgb(255 255 255 / .82); }
-  .res .sold .lbl .ic { color: var(--gold); width: 18px; height: 18px; }
+  .res .sold .lbl .ic { color: var(--gold); }
   .res .price { font-size: 46px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.05; }
   .res .price #price::part(suffix) { font-size: 19px; color: rgb(255 255 255 / .7); font-weight: 500; letter-spacing: 0; }
   .res .title { color: rgb(255 255 255 / .7); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -279,7 +278,7 @@
   .out { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .out h1 { font-size: 27px; letter-spacing: -0.025em; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .out h1.gold { color: var(--gold); }
-  .out h1 .ic { width: 24px; height: 24px; flex: none; }
+  .out h1 .ic { stroke-width: 2.71; }
   .out h1 .tag-ic { display: inline-flex; }
   .out .pts { flex: none; color: var(--success); font-size: 27px; font-weight: 600; letter-spacing: -0.03em; display: flex; align-items: baseline; gap: 5px; }
   .out .pts small { font-size: 15px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
@@ -287,7 +286,7 @@
   .rsheet .sub { color: var(--text-2); font-size: 15px; margin-top: 2px; text-wrap: balance; }
   .lostrec { display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-panel); background: var(--surface); color: var(--text-2); font-size: 14px; line-height: 1.4; }
   .lostrec b { color: var(--text); font-weight: 600; }
-  .lostrec .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+  .lostrec .ic { stroke-width: 2.71; margin-top: 2px; }
   /* The streak: a burning banner. Room above it for the flames. */
   .bonus { display: flex; gap: 8px; margin-top: 14px; }
   .bonus.hot { margin-top: 38px; }
@@ -343,7 +342,7 @@
   .fin .place { font-size: 120px; font-weight: 600; letter-spacing: -0.06em; line-height: 1; }
   .fin .place .stop { color: var(--gold); }
   .fin.win .place { color: var(--gold); }
-  .fin .popper .ic { width: 56px; height: 56px; color: var(--gold); margin-bottom: 8px; }
+  .fin .popper .ic { width: 56px; height: 56px; stroke-width: 2; color: var(--gold); margin-bottom: 8px; }
   .fin h1 { font-size: 28px; margin: 10px 0 6px; }
   .fin p { color: var(--text-2); }
 
@@ -574,7 +573,8 @@ function goldShow() {
 }
 function newRound() {
   const g = GAME, m = $('#meter'); if (!m) return;
-  g.zw = Math.max(0.06, 0.24 * 0.85 ** g.streak);
+  // Time to hit: 130 ms at first, 78 ms at 5 in a row, 47 ms at 10, never under 33 ms (two frames).
+  g.zw = Math.max(0.11, 0.24 * 0.94 ** g.streak);
   g.z0 = Math.random() * (1 - g.zw);
   m.style.setProperty('--z0', `${g.z0 * 100}%`); m.style.setProperty('--zw', `${g.zw * 100}%`);
   $('#game').classList.remove('hit', 'miss'); document.querySelectorAll('.slam .half').forEach(h => h.remove());
@@ -583,7 +583,7 @@ function newRound() {
   const step = t => {
     const needle = $('#needle'); if (!needle) return;
     if (!g.stopped) {
-      const period = Math.max(560, 1700 * 0.88 ** g.streak);
+      const period = Math.max(950, 1700 * 0.96 ** g.streak);
       g.ph += (t - g.last) / period * Math.PI * 2;
       g.p = (1 - Math.cos(g.ph)) / 2; // eases at both ends like a pendulum
       needle.style.transform = `translateX(${g.p * $('#meter').clientWidth}px)`;

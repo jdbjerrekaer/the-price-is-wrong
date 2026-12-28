@@ -37,7 +37,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 input, textarea, .desc { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ic { width: 1.2cap; height: 1.2cap; flex: none; overflow: visible; }
+/* Icons follow the text beside them: 16 px beside 14 px, and lines as thick as Open Runde's letters on the 24 grid (Regular .084 of the text size x 21, Medium .106, Semibold .129).
+   Medium is the default. In a button it stops at 2 px beside 17 px text. Icons without text beside them set their own size and thickness. */
+.ic { width: calc(1em * 16 / 14); height: calc(1em * 16 / 14); flex: none; overflow: visible; stroke-width: 2.23; }
+.btn .ic { stroke-width: 2.47; }
 
 /* Primary action: light fill on dark (YADL: dark fill on light). */
 .btn {
@@ -85,7 +88,7 @@ input, textarea, .desc { user-select: text; -webkit-user-select: text; -webkit-t
 .heat { position: relative; display: inline-flex; align-items: center; gap: .4em; padding: .3em .8em .3em .55em; border-radius: 999px; background: linear-gradient(100deg, #ffd45e, #ff9a2e 50%, #ffd45e) 0 0 / 200% 100%; color: var(--gold-ink); font-weight: 600; white-space: nowrap;
   animation: heatIn 460ms var(--ease) var(--at, 0ms) both, molten 1800ms linear var(--at, 0ms) infinite, throb 1100ms ease-in-out calc(var(--at, 0ms) + 460ms) infinite alternate; }
 .heat b, .heat em { font-weight: 600; font-style: normal; }
-.heat .ic { width: 1.25em; height: 1.25em; fill: #e8380d; stroke: #e8380d; transform-origin: 50% 100%; animation: flicker 300ms ease-in-out infinite alternate; }
+.heat .ic { stroke-width: 2; fill: #e8380d; stroke: #e8380d; transform-origin: 50% 100%; animation: flicker 300ms ease-in-out infinite alternate; }
 .heat i { position: absolute; top: 0; width: var(--s); height: var(--s); border-radius: 50%; background: linear-gradient(#ffe08a, #ff7a1a); pointer-events: none; animation: ember 1300ms ease-out calc(var(--at, 0ms) + 120ms + var(--d)) both; }
 .flames { position: absolute; inset: 0; pointer-events: none; animation: ignite 700ms ease-out var(--at, 0ms) both; }
 .flames i { position: absolute; bottom: -.25em; width: var(--s); height: var(--h); margin-left: calc(var(--s) / -2); background: linear-gradient(to top, #ff9a2e, #f4511e 70%, #d8320c); transform-origin: 50% 100%; animation: lick var(--t) ease-in-out var(--d) infinite alternate;
@@ -101,7 +104,7 @@ input, textarea, .desc { user-select: text; -webkit-user-select: text; -webkit-t
 /* Golden hammer (goldPill() in shared.js). --at is when it lands. */
 .gh { position: relative; display: inline-flex; align-items: center; gap: .3em; padding: .3em .7em .3em .5em; border-radius: 999px; background: linear-gradient(115deg, #ffc53d 35%, #fff3c4 50%, #ffc53d 65%) 100% 0 / 300% 100%; color: var(--gold-ink); font-weight: 600; white-space: nowrap; box-shadow: 0 0 1em rgb(255 197 61 / .45); }
 .gh b { font-weight: 600; }
-.gh .ic { width: 1.25em; height: 1.25em; transform-origin: 20% 80%; }
+.gh .ic { stroke-width: 2.71; transform-origin: 20% 80%; }
 .gh.smash { animation: heatIn 460ms var(--ease) var(--at, 0ms) both, shine 900ms ease-out calc(var(--at, 0ms) + 500ms) both; }
 .gh.smash .ic { animation: whack 520ms var(--ease-io) calc(var(--at, 0ms) + 120ms) both; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
