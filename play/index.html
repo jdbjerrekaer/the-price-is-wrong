@@ -16,18 +16,17 @@
   h1 { font-size: clamp(34px, 6vw, 52px); letter-spacing: -.035em; line-height: 1.02; }
   .lead { margin-top: 14px; color: var(--text-2); font-size: 18px; line-height: 1.45; }
   .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-  .way { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: 28px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+  .way { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: 28px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 0 0 rgb(0 0 0 / 0); transition: transform 260ms var(--ease), box-shadow 260ms var(--ease); }
   .way h2 { font-size: 24px; } .way p { margin: 8px 0 28px; color: var(--text-2); font-size: 16px; line-height: 1.45; }
-  /* Both cards are one big click target: this button's reaches the card's edges, like the file input next to it. A transform would shrink it back. */
-  #make::after { content: ''; position: absolute; inset: 0; border-radius: 22px; }
-  .way .btn:not(:disabled):hover, .way .btn:active { transform: none; }
-  .way .ic { transition: transform 200ms var(--ease); } .way:active { background: var(--sunken); }
+  /* The hover light: a gradient can't fade, its layer can. */
+  .way::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 130% at 50% 0, rgb(255 255 255 / .075), rgb(255 255 255 / .02) 70%); opacity: 0; transition: opacity 260ms var(--ease); }
+  .way > * { position: relative; } .way .btn, .way .ic { transition: transform 260ms var(--ease), background-color 260ms var(--ease); }
   .way .ic { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
-  /* The real file input covers the whole card, so a click, a dropped file and the keyboard all just work. */
-  .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-  .drop input:disabled { cursor: default; }
+  /* The real button and the real file input cover the whole card, so a click anywhere, a dropped file and the keyboard all just work. */
+  .way > :is(button, input) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .way > :disabled { cursor: default; }
   .drop.over { box-shadow: inset 0 0 0 2px var(--gold); background: var(--raised); }
-  .drop:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .way:has(> :focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
   .err { padding: 14px 16px; border-radius: var(--r-panel); background: rgb(255 99 105 / .12); color: #ffb3b6; font-size: 15px; line-height: 1.45; }
   .note { color: var(--text-2); font-size: 15px; line-height: 1.5; }
   .join { display: none; } @media (hover: none) { .join { display: block; } }
@@ -39,11 +38,14 @@
   @keyframes spin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
   @media (hover: hover) and (pointer: fine) {
-    .way:hover { background: #212226; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28); }
-    .way:hover .btn:not(.ghost) { background: #fff; } .way:hover .btn.ghost { background: #3a3b42; }
-    .way:hover #make .ic { transform: rotate(90deg); } .way:hover #pick .ic { transform: translateY(-3px); }
+    .way:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--line-2), 0 14px 32px rgb(0 0 0 / .35); }
+    .way:hover::before { opacity: 1; }
+    .way:hover .btn { transform: scale(1.02); } .way:hover .btn.ghost { background: #37383f; }
+    .way:hover #makeLook .ic { transform: rotate(90deg); } .way:hover #pick .ic { transform: translateY(-2px); }
     .note a:hover { color: var(--gold); text-decoration-color: currentColor; }
   }
+  .way:active { transform: none; } .way:active .btn { transform: scale(.98); }
+  @media (prefers-reduced-motion: reduce) { .way, .way .btn, .way .ic { transform: none !important; } }
   #tv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--canvas); }
 </style>
 </head>
@@ -58,13 +60,14 @@
     <div class="way">
       <h2>Lav en ny liste</h2>
       <p>Tilføj billeder, navne og priser her på siden.</p>
-      <button type="button" class="btn" id="make"><span>Lav en liste</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span class="btn" id="makeLook"><span>Lav en liste</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+      <button type="button" id="make" aria-label="Lav en liste"></button>
     </div>
     <div class="way drop" id="drop">
       <h2>Brug en gemt liste</h2>
       <p>Vælg en .quiz-fil<span id="hint">, eller træk den herind</span>.</p>
       <span class="btn ghost" id="pick"><span>Vælg fil</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
-      <input type="file" id="file" accept=".quiz" aria-label="Vælg en .quiz-fil">
+      <input type="file" id="file" accept=".quiz" title="" aria-label="Vælg en .quiz-fil">
     </div>
   </div>
   <p class="err" id="err" role="alert" hidden></p>
@@ -93,8 +96,11 @@
   .shots input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .shots:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; } .shots.over { border-color: var(--gold); }
   .thumbs { display: flex; flex-wrap: wrap; gap: 8px; } .thumbs:empty { display: none; }
-  .thumbs button { position: relative; width: 72px; height: 72px; padding: 0; } .thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-control); }
-  .thumbs span { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / .72); font-size: 16px; line-height: 1; }
+  .thumbs > div { position: relative; width: 72px; height: 72px; border-radius: var(--r-control); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 220ms var(--ease), box-shadow 220ms var(--ease); }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
+  .thumbs .up { z-index: 1; cursor: grabbing; box-shadow: 0 10px 24px rgb(0 0 0 / .5); transition: box-shadow 220ms var(--ease); }
+  .thumbs button { position: absolute; top: 0; right: 0; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; } .thumbs span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / .72); font-size: 16px; line-height: 1; }
+  .thumbs + small { margin-top: -6px; color: var(--text-2); font-size: 14px; } .thumbs:not(:has(> :nth-child(2))) + small { display: none; }
   .mine .no { color: #ffb3b6; font-size: 15px; } .mine .no:empty { display: none; } .mine .btn { justify-self: start; }
   .go { position: fixed; z-index: 5; inset: auto 0 0; padding: 14px 24px max(14px, env(safe-area-inset-bottom)); background: var(--canvas); border-top: 1px solid var(--line); }
   .go div { max-width: calc(46rem - 48px); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -103,7 +109,7 @@
   .shots, .mine :is(input, textarea), .thumbs span, .go p button { transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease); }
   .mine .ic, .go .ic { transition: transform 200ms var(--ease); }
   @media (hover: hover) and (pointer: fine) {
-    .shots:hover { background: var(--raised); border-color: var(--text-2); }
+    .shots:hover { background: var(--raised); border-color: var(--text-3); }
     .mine :is(input:not([type=file]), textarea):hover, .time select:hover { background-color: #2c2d32; }
     .thumbs button:hover span { background: var(--danger); color: var(--canvas); }
     .btn:not(.ghost, :disabled):hover { background: #fff; } body:not(.empty) #mAdd:not(:disabled):hover, .btn.ghost:not(:disabled):hover { background: #3a3b42; }
@@ -112,8 +118,8 @@
   }
 </style>
 <form class="mine" id="mine" novalidate autocomplete="off">
-  <div class="shots" id="shots"><div><b>Vælg billeder</b><br><small>Træk dem herind, eller kopiér et billede og sæt det ind</small></div><input type="file" id="pics" accept="image/*" multiple aria-label="Vælg billeder"></div>
-  <div class="thumbs" id="thumbs"></div>
+  <div class="shots" id="shots"><div><b>Vælg billeder</b><br><small>Træk dem herind, eller kopiér et billede og sæt det ind</small></div><input type="file" id="pics" accept="image/*,.heic,.heif" multiple title="" aria-label="Vælg billeder"></div>
+  <div class="thumbs" id="thumbs"></div><small>Træk billederne i den rækkefølge, de skal vises.</small>
   <div class="two">
     <label>Hvad er det?<input id="mTitle" maxlength="100" placeholder="Lænestol i læder"></label>
     <label>Pris i kr.<input id="mPrice" inputmode="numeric" maxlength="12" placeholder="1.200"></label>
@@ -125,30 +131,69 @@
 <div class="go"><div><p><b id="goCount"></b><button type="button" id="goSave">Eksportér listen</button>, hvis du vil bruge den igen.</p><a class="btn" id="go" href="/host"><span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
 <script>
 document.querySelector('.add').after($('#mine'));
-let shots = []; // { blob, url }
-const drawShots = () => { $('#thumbs').innerHTML = shots.map((s, i) => `<button type="button" data-i="${i}" aria-label="Fjern billede ${i + 1}"><img src="${s.url}" alt=""><span aria-hidden="true">&times;</span></button>`).join(''); };
+let drag = null, shots = []; // { blob, url }
+const drawShots = () => { drag = null; $('#thumbs').innerHTML = shots.map((s, i) => `<div tabindex="0" role="group" aria-label="Billede ${i + 1} af ${shots.length}. Flyt det med piletasterne."><img src="${s.url}" alt="" draggable="false"><button type="button" aria-label="Fjern billede ${i + 1}"><span aria-hidden="true">&times;</span></button></div>`).join(''); };
 // Every photo is redrawn as a JPEG of at most 1600 px: smaller, one format, and without the place it was taken.
+// iPhone photos (HEIC): only Safari opens them itself. The others get a converter, fetched the first time it is needed (3 MB).
+let converter;
+async function heic(f) {
+  if (!/^ftyp(hei|hev|mif1|msf1)/.test(await f.slice(4, 12).text())) throw 0;
+  converter ??= new Promise((done, fail) => document.head.append(Object.assign(document.createElement('script'), { src: 'https://unpkg.com/heic-to@1.6.7/dist/iife/heic-to.js', integrity: 'sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC', crossOrigin: 'anonymous', onload: done, onerror: fail })));
+  await converter.catch(() => { converter = null; throw 'offline'; });
+  return HeicTo({ blob: f, type: 'bitmap' });
+}
+let reading = 0;
 async function addShots(files) {
-  $('#mNo').textContent = '';
+  $('#mNo').textContent = ''; reading++; $('#mAdd').disabled = true; $('#shots b').textContent = 'Læser billeder…';
   for (const f of files) try {
-    const b = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(b.width * k), height: Math.round(b.height * k) }), x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    const b = await createImageBitmap(f).catch(() => heic(f)), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(b.width * k), height: Math.round(b.height * k) }), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close();
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-    shots.push({ blob, url: URL.createObjectURL(blob) });
-  } catch { $('#mNo').textContent = `${f.name} kunne ikke læses. Brug et JPG- eller PNG-billede.`; }
-  drawShots();
+    shots.push({ blob, url: URL.createObjectURL(blob) }); drawShots();
+  } catch (e) { $('#mNo').textContent = e === 'offline' ? 'iPhone-billeder kræver internet første gang. Tjek forbindelsen, og prøv igen.' : `${f.name} kunne ikke læses. Brug et JPG-, PNG- eller iPhone-billede.`; }
+  if (!--reading) { $('#mAdd').disabled = false; $('#shots b').textContent = 'Vælg billeder'; }
 }
 $('#pics').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addShots(files); };
 for (const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) $('#shots').addEventListener(ev, () => $('#shots').classList.toggle('over', ev.startsWith('dragen') || ev === 'dragover'));
 document.addEventListener('paste', e => { const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/')); if (files.length) { e.preventDefault(); addShots(files); } });
-$('#thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { URL.revokeObjectURL(shots.splice(+b.dataset.i, 1)[0].url); drawShots(); } };
+const at = e => [...$('#thumbs').children].indexOf(e.target.closest('#thumbs > div'));
+const moveShot = (from, to) => shots.splice(to, 0, ...shots.splice(from, 1));
+$('#thumbs').onclick = e => { if (e.target.closest('button')) { URL.revokeObjectURL(shots.splice(at(e), 1)[0].url); drawShots(); } };
+$('#thumbs').onkeydown = e => {
+  const from = at(e), to = from + ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0); if (to === from || to < 0 || to >= shots.length) return;
+  e.preventDefault(); moveShot(from, to); drawShots(); $('#thumbs').children[to].focus();
+};
+// The photos stay where they are in the page while one is dragged; they only slide to where they would land.
+$('#thumbs').onpointerdown = e => {
+  const from = at(e); if (e.button || drag || from < 0 || e.target.closest('button')) return;
+  const all = [...$('#thumbs').children];
+  drag = { id: e.pointerId, all, el: all[from], from, to: from, x: e.pageX, y: e.pageY, spots: all.map(d => [d.offsetLeft, d.offsetTop]) };
+  drag.el.setPointerCapture(e.pointerId);
+};
+const slide = (el, a, b) => { el.style.transform = `translate(${b[0] - a[0]}px, ${b[1] - a[1]}px)`; };
+$('#thumbs').onpointermove = e => {
+  const d = drag; if (!d || e.pointerId !== d.id) return;
+  const dx = e.pageX - d.x, dy = e.pageY - d.y; if (!d.on && Math.hypot(dx, dy) < 5) return;
+  d.on = true; d.el.classList.add('up'); d.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+  const far = ([x, y]) => Math.hypot(d.spots[d.from][0] + dx - x, d.spots[d.from][1] + dy - y);
+  d.to = d.spots.reduce((best, s, i) => far(s) < far(d.spots[best]) ? i : best, 0);
+  d.all.forEach((el, i) => { if (i !== d.from) slide(el, d.spots[i], d.spots[i > d.from && i <= d.to ? i - 1 : i < d.from && i >= d.to ? i + 1 : i]); });
+};
+const letGo = e => {
+  const d = drag; if (!d || e.pointerId !== d.id) return; drag = null; if (!d.on) return;
+  if (e.type === 'pointercancel') return drawShots();
+  moveShot(d.from, d.to); $('#thumbs').style.pointerEvents = 'none'; // until the redraw, the page and the list disagree
+  d.el.classList.remove('up'); slide(d.el, d.spots[d.from], d.spots[d.to]);
+  setTimeout(() => { $('#thumbs').style.pointerEvents = ''; drawShots(); }, 220);
+};
+$('#thumbs').onpointerup = $('#thumbs').onpointercancel = letGo;
 // "1.200 kr." is 1200, "49.95" and "49,95" are 50: a separator only means decimals before the last one or two digits.
 const kroner = s => Math.round(s.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '').replace(/[.,](\d{1,2})$/, 'd$1').replace(/[.,]/g, '').replace('d', '.'));
 $('#mPrice').onblur = e => { const n = kroner(e.target.value); if (n) e.target.value = n.toLocaleString('da-DK'); };
 const base64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
 // Leaving with a half-made item would lose it.
 document.addEventListener('click', e => {
-  if (!e.target.closest('a[href^="/host"]') || !(shots.length || $('#mTitle').value.trim() || $('#mPrice').value.trim() || $('#mText').value.trim())) return;
+  if (!e.target.closest('a[href^="/host"]') || !(reading || shots.length || $('#mTitle').value.trim() || $('#mPrice').value.trim() || $('#mText').value.trim())) return;
   e.preventDefault(); e.stopPropagation();
   $('#mNo').textContent = 'Føj varen til listen først, eller ryd felterne.'; $('#mAdd').focus(); $('#mine').scrollIntoView({ block: 'center' });
 }, true);

@@ -168,7 +168,7 @@ async function show(file) {
 function hostSide() {
   $('#start').hidden = false;
   const input = $('#file'), drop = $('#drop'), make = $('#make');
-  const label = { make: $('#make span'), pick: $('#pick span') }, idle = { make: 'Lav en liste', pick: 'Vælg fil' };
+  const label = { make: $('#makeLook span'), pick: $('#pick span') }, idle = { make: 'Lav en liste', pick: 'Vælg fil' };
   const busy = (which, text) => { input.disabled = make.disabled = !!which; for (const k in label) label[k].textContent = k === which ? text : idle[k]; };
   if (matchMedia('(hover: none)').matches) $('#hint').textContent = '';
   for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, () => drop.classList.add('over'));
