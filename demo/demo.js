@@ -17,22 +17,26 @@ function runServer(code, items) {
   };
   new Function('require', 'process', '__dirname', 'setInterval', code)(m => mods[m], { env: {}, argv: [] }, '', () => ({ unref() {} }));
 }
-// One request to server.js. onWrite gets each server-sent event and keeps the request open.
-const request = (method, url, body, onWrite) => new Promise(done => {
+// One request to server.js. onWrite gets each server-sent event and keeps the request open; onClose gets the function that ends it.
+const request = (method, url, body, onWrite, onClose) => new Promise(done => {
   let status = 200;
-  const req = { method, url, headers: {}, on: (ev, f) => { if (ev === 'data' && body) f(body); if (ev === 'end') f(); }, destroy() {} };
+  const req = { method, url, headers: {}, on: (ev, f) => { if (ev === 'data' && body) f(body); if (ev === 'end') f(); if (ev === 'close') onClose?.(f); }, destroy() {} };
   handle(req, { writeHead: c => { status = c; }, write: onWrite, end: text => done({ status, text }) });
 });
 const post = async (url, body) => { const r = await request('POST', url, JSON.stringify(body || {})); return { status: r.status, ...JSON.parse(r.text) }; };
-// Photos live in demo/items/, and the QR code opens this page.
-const local = msg => msg.replaceAll('"/quiz/', `"${BASE}demo/items/`).replace(/"joinUrl":"[^"]*"/, `"joinUrl":"${BASE}"`);
+// Photos live in demo/items/, and the QR code opens the website version's phone page (play/), which joins this tab by its room code.
+const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+const withUrl = msg => msg.replace(/"joinUrl":"[^"]*"/, `"joinUrl":"${BASE}play/#${code}"`);
+const local = msg => withUrl(msg).replaceAll('"/quiz/', `"${BASE}demo/items/`);
+const NO_PHOTO = '{"error":"Fotos virker kun i det rigtige spil"}'; // the server would have to serve the photo back
 
 // Called by each frame before its own scripts run.
 window.wire = win => {
   win.fetch = async (url, o = {}) => {
-    if (url === '/api/photo') return new win.Response('{"error":"Fotos virker kun i det rigtige spil"}', { status: 400 }); // the server would have to serve the photo back
+    if (url === '/api/photo') return new win.Response(NO_PHOTO, { status: 400 });
     if (url === '/api/tap' && !JSON.parse(o.body).hit) later(1500, party); // a miss ends the try-out, once its message has been read
     const r = await request(o.method || 'GET', url, o.body);
+    if (url === '/api/join' && r.status === 200) mine = JSON.parse(r.text).pid;
     return new win.Response(r.text, { status: r.status });
   };
   win.EventSource = class {
@@ -47,8 +51,40 @@ async function frame(id, file) {
   let html = await (await fetch('public/' + file)).text();
   html = html.replace(/(src|href)="\/(?=[\w-]+[./])/g, `$1="${BASE}public/`)
     .replace("new URLSearchParams(location.search).get('key')", `'${HOSTKEY}'`)
+    .replace("|\\/$/g, ''))}", "|\\/$/g, '')).replace('/', '/<wbr>')}").replace('</head>', '<style>.url { font-size: 1.6rem !important; white-space: nowrap; }</style></head>') // the web address is long: one break, after the site's name, as in play.js
     .replace('<head>', '<head><script>parent.wire(window)<\/script>');
   $(id).srcdoc = html;
+}
+
+// ---------- Real phones that scan the QR code ----------
+// The other end is phoneSide() in play/play.js: keep the messages the same.
+function openRoom() {
+  const lib = Object.assign(document.createElement('script'), { src: 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js', integrity: 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu', crossOrigin: 'anonymous' });
+  lib.onload = () => {
+    const peer = new Peer('the-price-is-wrong-' + code, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+    peer.on('connection', servePhone);
+    peer.on('disconnected', () => later(2000, () => { if (peer.disconnected && !peer.destroyed) peer.reconnect(); })); // phones that join later need the handshake service again
+    peer.on('error', e => console.warn('room:', e.type));
+  };
+  document.head.append(lib);
+}
+function servePhone(conn) {
+  let heard = Date.now(), leave;
+  const send = m => { if (conn.open) conn.send(m); };
+  const drop = () => { clearInterval(check); leave?.(); leave = null; conn.close(); };
+  const check = setInterval(() => { if (Date.now() - heard > 30000) drop(); }, 5000); // a locked phone goes silent
+  conn.on('close', drop); conn.on('error', drop);
+  conn.on('data', async m => {
+    heard = Date.now();
+    if (m?.ping) return send({ ping: 1 });
+    const { id, method, url, body } = m || {}, answer = (status, type, b) => send({ id, status, type, body: b });
+    if (method === 'GET' && url === '/events') { leave?.(); request('GET', url, null, chunk => send({ chunk: withUrl(chunk) }), f => { leave = f; }); return; }
+    const photo = method === 'GET' && /^\/quiz\/([\w-]+\.jpg)$/.exec(url);
+    if (photo) { const r = await fetch(`${BASE}demo/items/${photo[1]}`).catch(() => null); return r?.ok ? answer(200, 'image/jpeg', await r.arrayBuffer()) : answer(404, '', ''); }
+    if (method === 'POST' && url === '/api/photo') return answer(400, 'application/json', NO_PHOTO);
+    if (method !== 'POST' || !/^\/api\/(join|guess|avatar|tap|poke|change)$/.test(url)) return answer(403, '', '{}'); // only what the phone page uses, never the host's calls
+    const r = await request(method, url, body); answer(r.status, 'application/json', r.text);
+  });
 }
 
 // ---------- Mock players ----------
@@ -60,7 +96,7 @@ const BOTS = [
   { name: 'Jonas', av: 'd:7', bids: [1800, 26000, 210000], at: 14 },
   { name: 'Freja', av: 'd:9', bids: [400, 8000, 60000], after: 12 },
 ];
-let S, qi = -1, visitorBid = false;
+let S, mine, qi = -1, visitorBid = false; // mine: the player on this page's own phone
 async function bid(b, item) {
   if (S.phase !== 'question' || S.qi !== item) return;
   const r = await post('/api/guess', { id: b.id, guess: b.bids[item] });
@@ -71,14 +107,15 @@ async function hammer(b, left) {
   await post('/api/tap', { id: b.id, hit: true, streak: b.hits - left + 1 });
   later(1700, () => hammer(b, left - 1));
 }
-const visitor = () => S.players.find(p => !BOTS.some(b => b.pid === p.pid));
+const visitor = () => S.players.find(p => p.pid === mine);
+const humanBid = () => S.answered.some(pid => !BOTS.some(b => b.pid === pid));
 function onState() {
   const v = visitor();
   if (S.phase === 'question' && S.qi !== qi) {
     qi = S.qi; visitorBid = false;
     for (const b of BOTS) { if (b.at) later(b.at * 1000, () => bid(b, S.qi)); if (b.hits) later(3000, () => hammer(b, b.hits)); }
   }
-  if (S.phase === 'question' && !visitorBid && (!v || S.answered.includes(v.pid))) { visitorBid = true; for (const b of BOTS) if (b.after) later(b.after * 1000, () => bid(b, S.qi)); }
+  if (S.phase === 'question' && !visitorBid && (!v || humanBid())) { visitorBid = true; for (const b of BOTS) if (b.after) later(b.after * 1000, () => bid(b, S.qi)); }
   guide(v);
 }
 
@@ -93,7 +130,7 @@ function guide(v = visitor()) {
   say(...!v ? ['What is your name?', 'Type it on the phone, then press Deltag (join).']
     : !v.av ? [`Hi ${v.name}! Pick a face`, 'Choose one or keep yours, then press Fortsæt (continue).']
     : solo() ? ['Now try the hammer game', 'Hit it when the needle is in the gold. You play it while the others bid.']
-    : S.phase === 'lobby' ? (friends ? ['Everyone is here', 'The big screen is the TV. You bid on your phone.'] : ['Okay, now we add some friends to play with', here ? `${BOTS[here - 1].name} joined` : 'They join on the big screen'])
+    : S.phase === 'lobby' ? (friends ? ['Everyone is here', 'You bid on the phone here. Or scan the code and join with your own.'] : ['Okay, now we add some friends to play with', here ? `${BOTS[here - 1].name} joined` : 'They join on the big screen'])
     : S.phase === 'question' ? (S.allIn ? ['Everyone has bid', 'The price shows in 5 seconds.'] : done ? ['Your bid is in', 'Play the hammer game while the others think.'] : ['What does it cost?', 'Type your bid on the phone, then press Byd (bid).'])
     : S.phase === 'reveal' ? (act?.textContent.trim() === 'Se stillingen' ? ['That is the price', 'The closest bids score most.'] : ['The score so far', 'Ready for the next step?']) : ['That was the game', 'Want another go?']);
   // Same button as the big screen's own, in English and large enough to tap.
@@ -113,7 +150,7 @@ let friends = false;
 async function party() {
   if (!solo()) return; // Next and a miss can both ask for it, and misses later in the game too
   const phone = $('.phone'), a = phone.getBoundingClientRect();
-  document.body.classList.remove('solo'); scrollTo(0, 0); guide();
+  document.body.classList.remove('solo'); openRoom(); scrollTo(0, 0); guide();
   const b = phone.getBoundingClientRect();
   if (!calm) phone.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 900, easing: INOUT });
   rise($('.tv'), 'translateY(24px) scale(.96)', { duration: 700, delay: 500 });
