@@ -68,6 +68,6 @@
   </div>
   <div class="phone"><iframe id="phone" title="Your phone"></iframe></div>
 </main>
-<script src="demo/demo.js"></script>
+<script>document.body.append(Object.assign(document.createElement('script'), { src: 'demo/demo.js?' + Date.now() })); // GitHub lets browsers keep a file for 10 minutes: an old script shows an old QR code</script>
 </body>
 </html>

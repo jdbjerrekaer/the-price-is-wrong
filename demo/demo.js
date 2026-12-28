@@ -48,7 +48,7 @@ window.wire = win => {
   Object.defineProperty(win.navigator, 'serviceWorker', { value: { register() {} } });
 };
 async function frame(id, file) {
-  let html = await (await fetch('public/' + file)).text();
+  let html = await (await fetch('public/' + file, { cache: 'no-cache' })).text();
   html = html.replace(/(src|href)="\/(?=[\w-]+[./])/g, `$1="${BASE}public/`)
     .replace("new URLSearchParams(location.search).get('key')", `'${HOSTKEY}'`)
     .replace("|\\/$/g, ''))}", "|\\/$/g, '')).replace('/', '/<wbr>')}").replace('</head>', '<style>.url { font-size: 1.6rem !important; white-space: nowrap; }</style></head>') // the web address is long: one break, after the site's name, as in play.js
@@ -195,7 +195,7 @@ new ResizeObserver(es => es.forEach(({ target: t, contentRect: r }) => { t.first
   // A reload is a new game, so forget the last visitor.
   for (const k of ['quizMe', 'quizPicked']) localStorage.removeItem(k);
   for (const k of Object.keys(sessionStorage)) if (/^(bid|chg)\d/.test(k)) sessionStorage.removeItem(k);
-  const [code, items] = await Promise.all([fetch('server.js').then(r => r.text()), fetch('demo/items/items.json').then(r => r.json())]);
+  const [code, items] = await Promise.all([fetch('server.js', { cache: 'no-cache' }).then(r => r.text()), fetch('demo/items/items.json', { cache: 'no-cache' }).then(r => r.json())]);
   runServer(code, items);
   request('GET', '/events', null, m => { if (m.startsWith('data:')) { S = JSON.parse(m.slice(6)); later(60, onState); } }); // after the big screen has drawn its button
   // Put the caret in the name field. Not on touch screens: the keyboard would cover the guide.
