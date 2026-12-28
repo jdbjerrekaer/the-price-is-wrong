@@ -4,7 +4,9 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 ![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak have their rows catch fire and golden hammers pay out](docs/reveal.gif)
 
-**[Try the demo in your browser](https://jdbjerrekaer.github.io/the-price-is-wrong/)**. Nothing to install. You start with only the phone: type a name, pick a face and try the hammer game. Then the big screen slides in, five mock players join, and you play three items against their fixed bids.
+<a href="https://jdbjerrekaer.github.io/the-price-is-wrong/"><img src="docs/try-demo.png" height="60" alt="Try the demo in your browser"></a>
+
+Nothing to install. You start with only the phone: type a name, pick a face and try the hammer game. Then the big screen slides in, five mock players join, and you play three items against their fixed bids.
 
 [![The demo's start: a name and a face on the phone, a try at the hammer game, then the phone moves aside for the big screen and five friends pop in one by one](docs/demo.gif)](https://jdbjerrekaer.github.io/the-price-is-wrong/)
 
@@ -24,7 +26,20 @@ The screenshots use one real listing with the seller left out, and made-up playe
 
 It has no dependencies and no build step: one Node server, plain HTML pages, and live updates over server-sent events.
 
-## Start it
+## Play on the website
+
+**[jdbjerrekaer.github.io/the-price-is-wrong/play](https://jdbjerrekaer.github.io/the-price-is-wrong/play/)** runs the whole game with nothing to install:
+
+1. Open the page on the computer connected to the TV and pick a `.quiz` file (see [Export and import](#items)).
+2. Everyone scans the QR code with their phone and plays.
+
+The game runs in that browser tab, on the host's own computer. GitHub Pages and unpkg only deliver the code. The list stays in the tab and is never uploaded; phones get each item's text and photos straight from the tab, encrypted, and a price only once it is revealed. Two free public services help the phones find the tab: [PeerJS](https://peerjs.com) sees the room code and IP addresses, and Google's address lookup sees IP addresses.
+
+- Keep the tab open: closing it ends the game.
+- Use the same Wi-Fi and turn off any VPN. A VPN or a strict network can stop phones from reaching the computer.
+- Adding listings from Facebook needs the local version below, because a web page may not fetch those photos.
+
+## Start it on your own computer
 
 ```bash
 node server.js
@@ -99,6 +114,7 @@ The server only downloads photos from Facebook's image hosts (`fbcdn.net`). Item
 | `public/icons.js` | Animated icons, with shapes and motion from Animate UI (Lucide geometry) |
 | `public/vendor/` | Bottom drawer, animated numbers and the keep-awake script |
 | `index.html`, `demo/` | The browser demo on GitHub Pages: runs `server.js` in the page, with mock players and three items |
+| `play/` | The website version: runs `server.js` in the host's tab and connects phones over WebRTC |
 | `public/manifest.webmanifest`, `sw.js`, `icon-*.png` | Home screen app setup |
 | `icons/` | Source for the custom hammer icon |
 | `quiz/` | Not in git. Items, photos, host key and settings. |
