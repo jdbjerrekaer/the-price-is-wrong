@@ -573,8 +573,8 @@ function goldShow() {
 }
 function newRound() {
   const g = GAME, m = $('#meter'); if (!m) return;
-  // Time to hit: 130 ms at first, 78 ms at 5 in a row, 47 ms at 10, never under 33 ms (two frames).
-  g.zw = Math.max(0.11, 0.24 * 0.94 ** g.streak);
+  // Time to hit: 200 ms at first, 137 ms at 5 in a row, 93 ms at 10, never under 60 ms. Adults miss a 100 ms window 29 % of the time (Lee et al., CHI 2018).
+  g.zw = Math.max(0.15, 0.3 * 0.955 ** g.streak);
   g.z0 = Math.random() * (1 - g.zw);
   m.style.setProperty('--z0', `${g.z0 * 100}%`); m.style.setProperty('--zw', `${g.zw * 100}%`);
   $('#game').classList.remove('hit', 'miss'); document.querySelectorAll('.slam .half').forEach(h => h.remove());
@@ -583,7 +583,7 @@ function newRound() {
   const step = t => {
     const needle = $('#needle'); if (!needle) return;
     if (!g.stopped) {
-      const period = Math.max(950, 1700 * 0.96 ** g.streak);
+      const period = Math.max(1250, 2100 * 0.97 ** g.streak);
       g.ph += (t - g.last) / period * Math.PI * 2;
       g.p = (1 - Math.cos(g.ph)) / 2; // eases at both ends like a pendulum
       needle.style.transform = `translateX(${g.p * $('#meter').clientWidth}px)`;
