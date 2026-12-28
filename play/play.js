@@ -134,7 +134,7 @@ function servePhone(conn) {
 // Keeps the room open: phones that join late or come back after a lock need the handshake service again. Games in progress don't.
 function openRoom(code) {
   return new Promise((done, fail) => {
-    const giveUp = later(TRY_MS, () => { fail(new Error('Der er ikke forbindelse til nettet lige nu. Tjek internettet, og vælg filen igen.')); peer.destroy(); over = true; });
+    const giveUp = later(TRY_MS, () => { fail(new Error('Der er ikke forbindelse til nettet lige nu. Tjek internettet, og prøv igen.')); peer.destroy(); over = true; });
     let peer, over;
     const start = () => {
       if (over) return;
@@ -159,38 +159,45 @@ async function show(file) {
   };
   f.srcdoc = html.replace("new URLSearchParams(location.search).get('key')", `'${KEY}'`)
     .replace("|\\/$/g, ''))}", "|\\/$/g, '')).replace('/', '/<wbr>')}") // the web address is long: one break, after the site's name
+    .replace('</a> fra Marketplace', '</a>').replace('Rigtige annoncer fra Facebook Marketplace. ', '') // the list may be home-made
     .replace('<head>', '<head><script>parent.wireFrame(window)<\/script><style>.add { display: none !important; } .url { font-size: 1.6rem !important; white-space: nowrap; }</style>'); // the Facebook bookmark needs the local server to fetch photos
+  if (file === 'varer.html') f.srcdoc = f.srcdoc.replace('</body>', () => $('#byHand').innerHTML + '</body>');
   f.onload = () => f.contentWindow.focus();
   document.body.append(f);
 }
 function hostSide() {
   $('#start').hidden = false;
-  const input = $('#file'), drop = $('#drop');
-  const busy = text => { input.disabled = !!text; $('#pick').textContent = text || 'Vælg din .quiz-fil'; $('#pick').classList.toggle('ghost', !!text); $('#hint').textContent = text ? 'Det tager et øjeblik' : matchMedia('(hover: none)').matches ? '' : 'eller træk den herind'; };
-  busy('');
+  const input = $('#file'), drop = $('#drop'), make = $('#make');
+  const label = { make: $('#make span'), pick: $('#pick span') }, idle = { make: 'Lav en liste', pick: 'Vælg fil' };
+  const busy = (which, text) => { input.disabled = make.disabled = !!which; for (const k in label) label[k].textContent = k === which ? text : idle[k]; };
+  if (matchMedia('(hover: none)').matches) $('#hint').textContent = '';
   for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, () => drop.classList.add('over'));
   for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, () => drop.classList.remove('over'));
-  input.onchange = async () => {
-    const file = input.files[0]; if (!file) return;
-    $('#err').hidden = true; busy('Læser listen…');
+  // `file`: a saved list. Without one, the Items page opens so the host can make a list.
+  async function open(file) {
+    const which = file ? 'pick' : 'make';
+    $('#err').hidden = true; busy(which, file ? 'Læser listen…' : 'Åbner…');
     try {
       if (!window.Peer || !window.RTCPeerConnection) throw new Error('Siden kunne ikke hente det hele. Tjek internettet, og genindlæs siden.');
       await startServer().catch(() => { throw new Error('Spillet kunne ikke hentes. Tjek internettet, og prøv igen.'); });
-      const r = await host.request('POST', `/api/host/import?key=${KEY}`, {}, await file.arrayBuffer()), res = JSON.parse(r.body);
-      if (!res.ok) throw new Error(`${res.error}. Vælg en fil, der ender på .quiz.`);
-      busy('Åbner spillet…');
+      if (file) {
+        const r = await host.request('POST', `/api/host/import?key=${KEY}`, {}, await file.arrayBuffer()), res = JSON.parse(r.body);
+        if (!res.ok) throw new Error(`${res.error}. Vælg en fil, der ender på .quiz.`);
+        busy(which, 'Åbner spillet…');
+      }
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
       joinUrl = `${BASE}play/#${code}`;
       await openRoom(code);
-      await show('host.html');
+      await show(file ? 'host.html' : 'varer.html');
       $('#start').hidden = true;
       // The game lives in this tab, so closing it takes a confirmation, and the computer stays awake.
       addEventListener('beforeunload', e => e.preventDefault());
       const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
       awake(); document.addEventListener('visibilitychange', awake);
-    } catch (e) { $('#err').textContent = e.message; $('#err').hidden = false; busy(''); }
-    input.value = '';
-  };
+    } catch (e) { $('#err').textContent = e.message; $('#err').hidden = false; busy(); }
+  }
+  make.onclick = () => open();
+  input.onchange = () => { const file = input.files[0]; input.value = ''; if (file) open(file); };
 }
 
 // ---------- The phone ----------

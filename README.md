@@ -4,9 +4,34 @@ A price-guessing party game. The big screen shows a real Facebook Marketplace li
 
 ![The big screen counts down after the last bid, the hammer strikes and the price rolls in, then the bids are ranked and players on a streak have their rows catch fire and golden hammers pay out](docs/reveal.gif)
 
-<a href="https://jdbjerrekaer.github.io/the-price-is-wrong/"><img src="docs/try-demo.png" height="60" alt="Try the demo in your browser"></a>
+<a href="https://jdbjerrekaer.github.io/the-price-is-wrong/play/"><img src="docs/play-game.png" height="60" alt="Play your own game"></a> &nbsp; <a href="https://jdbjerrekaer.github.io/the-price-is-wrong/"><img src="docs/try-demo.png" height="60" alt="Try the demo"></a>
 
-Nothing to install. You start with only the phone: type a name, pick a face and try the hammer game. Then the big screen slides in, five mock players join, and you play three items against their fixed bids.
+Nothing to install. Your friends join by scanning a QR code.
+
+## Play your own game
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="https://jdbjerrekaer.github.io/the-price-is-wrong/play/"><img src="docs/play-1-list.jpg" alt="The list page: photos, a name and a price"></a><br><b>1. Make a list</b><br>Open <a href="https://jdbjerrekaer.github.io/the-price-is-wrong/play/"><b>the game page</b></a> on the computer connected to the TV. Add photos, names and prices before your guests arrive, since prices show while you type. Or pick a <code>.quiz</code> file you <a href="#items">saved earlier</a>.</td>
+<td width="33%" valign="top"><a href="https://jdbjerrekaer.github.io/the-price-is-wrong/play/"><img src="docs/play-2-qr.jpg" alt="The big screen with the QR code"></a><br><b>2. Show the QR code</b><br>Phones scan it to join. Use the same Wi-Fi, and turn off any VPN.</td>
+<td width="33%" valign="top"><a href="https://jdbjerrekaer.github.io/the-price-is-wrong/play/"><img src="docs/play-3-bid.jpg" alt="Phones: the bid keypad, and the result with the price revealed"></a><br><b>3. Everyone bids</b><br>The closest bids score. Keep the tab open: closing it ends the game.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>Where your list and photos go</b></summary>
+
+The game runs in that browser tab, on the host's own computer. GitHub Pages and unpkg only deliver the code. The list stays in the tab and is never uploaded. Phones get each item's text and photos straight from the tab, encrypted, and a price only once it is revealed.
+
+Two free public services help the phones find the tab: [PeerJS](https://peerjs.com) sees the room code and IP addresses, and Google's address lookup sees IP addresses.
+
+Adding listings from Facebook with one click needs [the version on your own computer](#start-it-on-your-own-computer), because a web page may not fetch those photos.
+
+</details>
+
+## Try the demo
+
+No friends or list needed. You start with only the phone: type a name, pick a face and try the hammer game. Then the big screen slides in, five mock players join, and you play three items against their fixed bids.
 
 [![The demo's start: a name and a face on the phone, a try at the hammer game, then the phone moves aside for the big screen and five friends pop in one by one](docs/demo.gif)](https://jdbjerrekaer.github.io/the-price-is-wrong/)
 
@@ -25,19 +50,6 @@ On the phone: join with a first name, bid on the keypad, play the hammer mini ga
 The screenshots use one real listing with the seller left out, and made-up players.
 
 It has no dependencies and no build step: one Node server, plain HTML pages, and live updates over server-sent events.
-
-## Play on the website
-
-**[jdbjerrekaer.github.io/the-price-is-wrong/play](https://jdbjerrekaer.github.io/the-price-is-wrong/play/)** runs the whole game with nothing to install:
-
-1. Open the page on the computer connected to the TV and pick a `.quiz` file (see [Export and import](#items)).
-2. Everyone scans the QR code with their phone and plays.
-
-The game runs in that browser tab, on the host's own computer. GitHub Pages and unpkg only deliver the code. The list stays in the tab and is never uploaded; phones get each item's text and photos straight from the tab, encrypted, and a price only once it is revealed. Two free public services help the phones find the tab: [PeerJS](https://peerjs.com) sees the room code and IP addresses, and Google's address lookup sees IP addresses.
-
-- Keep the tab open: closing it ends the game.
-- Use the same Wi-Fi and turn off any VPN. A VPN or a strict network can stop phones from reaching the computer.
-- Adding listings from Facebook needs the local version below, because a web page may not fetch those photos.
 
 ## Start it on your own computer
 

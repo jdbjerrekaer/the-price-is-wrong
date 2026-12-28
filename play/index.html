@@ -4,32 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Price Is Wrong</title>
-<meta name="description" content="Åbn en liste med varer på computeren, og spil med på telefonen. Intet at installere.">
+<meta name="description" content="Lav en liste med varer på computeren, og spil med på telefonen. Intet at installere.">
 <meta name="theme-color" content="#111214">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../public/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../public/base.css">
 <style>
   body { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
-  main { width: min(100%, 560px); display: grid; gap: 28px; }
+  main { width: min(100%, 820px); display: grid; gap: 28px; }
   [hidden] { display: none !important; }
   h1 { font-size: clamp(34px, 6vw, 52px); letter-spacing: -.035em; line-height: 1.02; }
   .lead { margin-top: 14px; color: var(--text-2); font-size: 18px; line-height: 1.45; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .way { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: 28px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+  .way h2 { font-size: 24px; } .way p { margin: 8px 0 28px; color: var(--text-2); font-size: 16px; line-height: 1.45; }
+  /* Both cards are one big click target: this button's reaches the card's edges, like the file input next to it. A transform would shrink it back. */
+  #make::after { content: ''; position: absolute; inset: 0; border-radius: 22px; }
+  .way .btn:not(:disabled):hover, .way .btn:active { transform: none; }
+  .way .ic { transition: transform 200ms var(--ease); } .way:active { background: var(--sunken); }
+  .way .ic { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
   /* The real file input covers the whole card, so a click, a dropped file and the keyboard all just work. */
-  .drop { position: relative; display: grid; justify-items: center; gap: 14px; padding: 40px 24px; border: 1.5px dashed var(--line-2); border-radius: 22px; background: var(--surface); text-align: center; transition: border-color 150ms var(--ease), background-color 150ms var(--ease); }
   .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .drop input:disabled { cursor: default; }
-  .drop.over { border-color: var(--gold); background: var(--raised); }
+  .drop.over { box-shadow: inset 0 0 0 2px var(--gold); background: var(--raised); }
   .drop:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .drop small { color: var(--text-2); font-size: 15px; }
   .err { padding: 14px 16px; border-radius: var(--r-panel); background: rgb(255 99 105 / .12); color: #ffb3b6; font-size: 15px; line-height: 1.45; }
   .note { color: var(--text-2); font-size: 15px; line-height: 1.5; }
-  .note + .note { margin-top: 10px; } .note a { color: var(--text); text-underline-offset: 3px; }
+  .join { display: none; } @media (hover: none) { .join { display: block; } }
+  .note a { text-decoration-color: var(--text-3); text-decoration-thickness: 1.5px; transition: color 150ms var(--ease), text-decoration-color 150ms var(--ease); }
+  .note a { color: var(--text); text-underline-offset: 3px; }
   .link { display: grid; justify-items: center; gap: 14px; text-align: center; }
   .link h1 { font-size: 30px; line-height: 1.1; } .link p { color: var(--text-2); font-size: 17px; line-height: 1.45; max-width: 32ch; } .link .btn { margin-top: 10px; }
   .spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--raised); border-top-color: var(--text); animation: spin 900ms linear infinite; margin-bottom: 6px; }
   @keyframes spin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  @media (hover: hover) and (pointer: fine) {
+    .way:hover { background: #212226; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28); }
+    .way:hover .btn:not(.ghost) { background: #fff; } .way:hover .btn.ghost { background: #3a3b42; }
+    .way:hover #make .ic { transform: rotate(90deg); } .way:hover #pick .ic { transform: translateY(-3px); }
+    .note a:hover { color: var(--gold); text-decoration-color: currentColor; }
+  }
   #tv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--canvas); }
 </style>
 </head>
@@ -39,17 +53,22 @@
     <h1>The Price Is Wrong</h1>
     <p class="lead">Gæt, hvad brugte ting koster. Denne side er storskærmen, og alle byder på deres egen telefon.</p>
   </div>
-  <div class="drop" id="drop">
-    <span class="btn" id="pick">Vælg din .quiz-fil</span>
-    <small id="hint">eller træk den herind</small>
-    <input type="file" id="file" accept=".quiz" aria-label="Vælg din .quiz-fil">
+  <p class="note join">Skal du spille med? Så scan QR-koden på storskærmen med telefonen.</p>
+  <div class="ways">
+    <div class="way">
+      <h2>Lav en ny liste</h2>
+      <p>Tilføj billeder, navne og priser her på siden.</p>
+      <button type="button" class="btn" id="make"><span>Lav en liste</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="way drop" id="drop">
+      <h2>Brug en gemt liste</h2>
+      <p>Vælg en .quiz-fil<span id="hint">, eller træk den herind</span>.</p>
+      <span class="btn ghost" id="pick"><span>Vælg fil</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+      <input type="file" id="file" accept=".quiz" aria-label="Vælg en .quiz-fil">
+    </div>
   </div>
   <p class="err" id="err" role="alert" hidden></p>
-  <div>
-    <p class="note">Filen bliver på din computer. Den bliver ikke lagt op på nettet.</p>
-    <p class="note">Har du ikke en fil? <a href="../">Prøv demoen</a>, eller <a href="https://github.com/jdbjerrekaer/the-price-is-wrong#items">lav din egen liste</a>.</p>
-    <p class="note">Skal du kun spille med? Så scan QR-koden på storskærmen med telefonen.</p>
-  </div>
+  <p class="note">Vil du se spillet først? <a href="../">Prøv demoen</a>. Din liste bliver på computeren og lægges ikke op på nettet.</p>
 </main>
 <main id="link" class="link" role="status" hidden>
   <i class="spin" id="spin"></i>
@@ -57,6 +76,110 @@
   <p id="linkText"></p>
   <button type="button" class="btn" id="retry" hidden>Prøv igen</button>
 </main>
+<!-- Goes into the Items page (public/varer.html) on the website, where the Facebook bookmark can't fetch photos. -->
+<template id="byHand">
+<style>
+  main { padding-bottom: 140px; }
+  .empty :is(.eyebrow, .time:not(.list), .bar, .hint, #list, #export) { display: none; }
+  body:not(.empty) #mAdd { background: var(--raised); color: var(--text); } /* then the way on is the main button */
+  .mine .ic, .go .ic { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  .mine { display: grid; gap: 16px; padding: 20px; border-radius: 22px; background: var(--surface); margin-bottom: 32px; }
+  .mine label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; } .mine label small { color: var(--text-2); font-weight: 400; font-size: 14px; }
+  .mine :is(input:not([type=file]), textarea) { width: 100%; min-height: 48px; padding: 12px 14px; border: 0; border-radius: var(--r-control); background: var(--raised); color: var(--text); font: inherit; resize: vertical; }
+  .mine ::placeholder { color: var(--text-2); opacity: 1; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+  .shots { position: relative; display: grid; place-items: center; gap: 4px; min-height: 132px; padding: 20px; border: 1.5px dashed var(--line-2); border-radius: var(--r-panel); text-align: center; }
+  .shots b { font-weight: 600; } .shots small { color: var(--text-2); font-size: 14px; }
+  .shots input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .shots:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; } .shots.over { border-color: var(--gold); }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; } .thumbs:empty { display: none; }
+  .thumbs button { position: relative; width: 72px; height: 72px; padding: 0; } .thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-control); }
+  .thumbs span { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / .72); font-size: 16px; line-height: 1; }
+  .mine .no { color: #ffb3b6; font-size: 15px; } .mine .no:empty { display: none; } .mine .btn { justify-self: start; }
+  .go { position: fixed; z-index: 5; inset: auto 0 0; padding: 14px 24px max(14px, env(safe-area-inset-bottom)); background: var(--canvas); border-top: 1px solid var(--line); }
+  .go div { max-width: calc(46rem - 48px); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .go p { color: var(--text-2); font-size: 14px; line-height: 1.4; } .go b { display: block; color: var(--text); font-size: 16px; font-weight: 600; } .go p button { padding: 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; } .go a { flex: none; text-decoration: none; }
+  .empty .go { display: none; }
+  .shots, .mine :is(input, textarea), .thumbs span, .go p button { transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease); }
+  .mine .ic, .go .ic { transition: transform 200ms var(--ease); }
+  @media (hover: hover) and (pointer: fine) {
+    .shots:hover { background: var(--raised); border-color: var(--text-2); }
+    .mine :is(input:not([type=file]), textarea):hover, .time select:hover { background-color: #2c2d32; }
+    .thumbs button:hover span { background: var(--danger); color: var(--canvas); }
+    .btn:not(.ghost, :disabled):hover { background: #fff; } body:not(.empty) #mAdd:not(:disabled):hover, .btn.ghost:not(:disabled):hover { background: #3a3b42; }
+    #mAdd:hover .ic { transform: rotate(90deg); } #go:hover .ic { transform: translateX(3px); }
+    .go p button:hover, .eyebrow a:hover { color: var(--gold) !important; }
+  }
+</style>
+<form class="mine" id="mine" novalidate autocomplete="off">
+  <div class="shots" id="shots"><div><b>Vælg billeder</b><br><small>Træk dem herind, eller kopiér et billede og sæt det ind</small></div><input type="file" id="pics" accept="image/*" multiple aria-label="Vælg billeder"></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="two">
+    <label>Hvad er det?<input id="mTitle" maxlength="100" placeholder="Lænestol i læder"></label>
+    <label>Pris i kr.<input id="mPrice" inputmode="numeric" maxlength="12" placeholder="1.200"></label>
+  </div>
+  <label><span>Beskrivelse <small>(valgfri)</small></span><textarea id="mText" rows="2" maxlength="2000"></textarea></label>
+  <p class="no" id="mNo" role="alert"></p>
+  <button class="btn" id="mAdd">Føj til listen<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</form>
+<div class="go"><div><p><b id="goCount"></b><button type="button" id="goSave">Eksportér listen</button>, hvis du vil bruge den igen.</p><a class="btn" id="go" href="/host"><span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
+<script>
+document.querySelector('.add').after($('#mine'));
+let shots = []; // { blob, url }
+const drawShots = () => { $('#thumbs').innerHTML = shots.map((s, i) => `<button type="button" data-i="${i}" aria-label="Fjern billede ${i + 1}"><img src="${s.url}" alt=""><span aria-hidden="true">&times;</span></button>`).join(''); };
+// Every photo is redrawn as a JPEG of at most 1600 px: smaller, one format, and without the place it was taken.
+async function addShots(files) {
+  $('#mNo').textContent = '';
+  for (const f of files) try {
+    const b = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(b.width * k), height: Math.round(b.height * k) }), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+    shots.push({ blob, url: URL.createObjectURL(blob) });
+  } catch { $('#mNo').textContent = `${f.name} kunne ikke læses. Brug et JPG- eller PNG-billede.`; }
+  drawShots();
+}
+$('#pics').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addShots(files); };
+for (const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) $('#shots').addEventListener(ev, () => $('#shots').classList.toggle('over', ev.startsWith('dragen') || ev === 'dragover'));
+document.addEventListener('paste', e => { const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/')); if (files.length) { e.preventDefault(); addShots(files); } });
+$('#thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { URL.revokeObjectURL(shots.splice(+b.dataset.i, 1)[0].url); drawShots(); } };
+// "1.200 kr." is 1200, "49.95" and "49,95" are 50: a separator only means decimals before the last one or two digits.
+const kroner = s => Math.round(s.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '').replace(/[.,](\d{1,2})$/, 'd$1').replace(/[.,]/g, '').replace('d', '.'));
+$('#mPrice').onblur = e => { const n = kroner(e.target.value); if (n) e.target.value = n.toLocaleString('da-DK'); };
+const base64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
+// Leaving with a half-made item would lose it.
+document.addEventListener('click', e => {
+  if (!e.target.closest('a[href^="/host"]') || !(shots.length || $('#mTitle').value.trim() || $('#mPrice').value.trim() || $('#mText').value.trim())) return;
+  e.preventDefault(); e.stopPropagation();
+  $('#mNo').textContent = 'Føj varen til listen først, eller ryd felterne.'; $('#mAdd').focus(); $('#mine').scrollIntoView({ block: 'center' });
+}, true);
+$('#goSave').onclick = () => $('#export').click();
+$('#mine').onsubmit = async e => {
+  e.preventDefault();
+  const title = $('#mTitle').value.trim(), price = kroner($('#mPrice').value);
+  const [no, at] = !shots.length ? ['Vælg mindst ét billede.', '#pics'] : !title ? ['Skriv, hvad det er.', '#mTitle'] : !price ? ['Skriv prisen i kroner.', '#mPrice'] : [''];
+  $('#mNo').textContent = no; if (no) return $(at).focus();
+  $('#mAdd').disabled = true;
+  try {
+    // Sent as a list with one item, so it gets the same checks as an imported file.
+    const id = String(Date.now()), files = {};
+    for (const [i, s] of shots.entries()) files[`vare-${id}/${i + 1}.jpg`] = await base64(s.blob);
+    const list = JSON.stringify({ app: 'the-price-is-wrong', version: 1, items: [{ id, title, price, condition: '', details: [], description: $('#mText').value.trim(), location: '', listed: '', seller: null, images: Object.keys(files), files }] });
+    const body = await new Response(new Blob([list]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    const r = await (await fetch(`/api/host/import?key=${KEY}`, { method: 'POST', body })).json();
+    if (!r.ok) throw new Error(r.error);
+    shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; drawShots(); $('#mine').reset(); $('#mTitle').focus();
+    await load(); toast(`Tilføjet: ${title}`, true);
+  } catch (err) { $('#mNo').textContent = err.message; }
+  $('#mAdd').disabled = false;
+};
+draw = (before => () => {
+  before();
+  document.body.classList.toggle('empty', !items.length); document.querySelector('h1').textContent = items.length ? 'Varer' : 'Lav din liste';
+  if (!items.length) $('#lead').textContent = 'Et billede, et navn og prisen er nok. Lav listen, før gæsterne kommer: Priserne kan ses, mens du skriver.';
+  $('#goCount').textContent = `${count(items.length)} klar`; $('#go span').textContent = played ? 'Tilbage til spillet' : 'Vis QR-koden';
+})(draw);
+</script>
+</template>
 <script>if (/^#[a-z0-9]{6}$/i.test(location.hash)) document.querySelector('#link').hidden = false; // before the slow part</script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
 <script type="module" src="play.js"></script>
