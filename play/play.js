@@ -48,7 +48,7 @@ function watchPhotos(doc, net) {
     .observe(doc, { childList: true, subtree: true, attributeFilter: ['src'] });
 }
 const page = async file => {
-  const r = await fetch(`${BASE}public/${file}`); if (!r.ok) throw new Error(file);
+  const r = await fetch(`${BASE}public/${file}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(file);
   return (await r.text()).replace(/(src|href)="\/(?=[\w-]+[./])/g, `$1="${BASE}public/`).replace(/<link rel="manifest"[^>]*>/, '') // the manifest would install the wrong address
     .replace(/<script src="[^"]*shared\.js"><\/script>/, `$&<script>avatar = (draw => (...a) => draw(...a).replace('"/pic/', '"${BLANK}/pic/'))(avatar)<\/script>`); // players' own photos, same trick as the listings
 };
@@ -74,7 +74,7 @@ class Buf extends Uint8Array { // the few Buffer calls server.js and import.js m
 const KEY = crypto.randomUUID();
 let handle;
 async function startServer() {
-  const [server, imports] = await Promise.all(['server.js', 'import.js'].map(async f => { const r = await fetch(BASE + f); if (!r.ok) throw new Error(f); return r.text(); }));
+  const [server, imports] = await Promise.all(['server.js', 'import.js'].map(async f => { const r = await fetch(BASE + f, { cache: 'no-cache' }); if (!r.ok) throw new Error(f); return r.text(); }));
   const files = new Map([['/quiz/questions.json', Buf.from('[]')], ['/quiz/.hostkey', Buf.from(KEY)]]); // memory only
   const read = (p, enc) => { if (!files.has(p)) throw new Error('ENOENT ' + p); const b = files.get(p); return enc ? b.toString(enc) : b; };
   const mods = {

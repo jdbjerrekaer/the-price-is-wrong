@@ -182,6 +182,6 @@ draw = (before => () => {
 </template>
 <script>if (/^#[a-z0-9]{6}$/i.test(location.hash)) document.querySelector('#link').hidden = false; // before the slow part</script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
-<script type="module" src="play.js"></script>
+<script type="module">import('./play.js?' + Date.now()); // GitHub lets browsers keep a file for 10 minutes: an old script on a new page means dead buttons</script>
 </body>
 </html>
